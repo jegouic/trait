@@ -73,7 +73,7 @@ function render({user, updated, games}) {
       review.onclick = async () => {
         review.disabled = true;
         try {
-          const module = await import('./review.js?v=5');
+          const module = await import('./review.js?v=6');
           await module.openGame(game, game.pgn ? null : reviewCache);
         } catch { review.textContent = 'Réessayer'; }
         finally { review.disabled = false; }
@@ -146,6 +146,8 @@ function localReader() {
       find('#parties form').onreset = null;
       find('#parties form').reset();
       find('#updates').hidden = true;
+      generation++;
+      find('#repertoire').hidden = true;
       find('#trends').hidden = true;
       render(data);
       find('#sync').textContent = 'Fichier local · À rouvrir après actualisation';
@@ -157,7 +159,20 @@ function localReader() {
   };
 }
 
-let reviewCache;
+let reviewCache, currentGames, openingBook, generation=0;
+async function refreshBook(games) {
+  currentGames = games;
+  const revision = ++generation;
+  try {
+    const module = await import('./repertoire.js?v=6');
+    const reviews = await reviewCache.read();
+    if (revision===generation) module.displayRepertoire(games,openingBook,reviews,reviewCache);
+  } catch {
+    const panel = find('#repertoire');
+    panel.hidden = false;
+    panel.textContent = 'Répertoire indisponible. Recharge la page.';
+  }
+}
 const memory = 'trait.carnet.v1';
 function forget() {
   try { localStorage.removeItem(memory); } catch {}
@@ -195,6 +210,8 @@ async function personalReader() {
       const clear = await crypto.subtle.decrypt({name:'AES-GCM',iv:bytes.slice(16,28)},
         key, bytes.slice(28));
       const carnet = JSON.parse(new TextDecoder().decode(clear));
+      openingBook = carnet.book;
+      delete carnet.book;
       const study = carnet.study;
       delete carnet.study;
       const base = study?.reviews || {};
@@ -209,6 +226,7 @@ async function personalReader() {
         async write(data) {
           const changes = Object.fromEntries(Object.entries(data).filter(([id,row]) => base[id] !== row));
           await saveCache(key, changes, 'trait.stockfish.v1');
+          refreshBook(currentGames);
           for (const id of Object.keys(data)) reviewed.add(id);
           for (const button of document.querySelectorAll('.review')) {
             if (reviewed.has(button.dataset.game)) button.textContent = 'Revoir';
@@ -291,6 +309,7 @@ async function startSync(carnet, key) {
   const show = () => {
     carnet.games = [...games.values()].sort((a,b) => Date.parse(b.date)-Date.parse(a.date));
     render(carnet);
+    refreshBook(carnet.games);
   };
   async function update() {
     try {
@@ -413,7 +432,7 @@ function displayStudy({totals,stats,motifs,reviews}, games) {
       const move = (1+Math.floor(item.i/2))+(item.i%2?'… ':'. ')+item.played;
       const button = add('button',game.opponent+' · '+move+' → '+item.best,group);
       button.onclick = async () => {
-        const module = await import('./review.js?v=5');
+        const module = await import('./review.js?v=6');
         const snapshot = await reviewCache.read();
         snapshot[game.id] = reviews[game.id];
         await module.openGame(game,{read:async()=>snapshot, write:reviewCache.write},item.i);

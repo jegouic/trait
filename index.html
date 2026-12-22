@@ -3,8 +3,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Trait</title>
-<link rel="stylesheet" href="style.css?v=5">
-<script defer src="app.js?v=5"></script>
+<link rel="stylesheet" href="style.css?v=6">
+<script defer src="app.js?v=6"></script>
 <header><nav><strong><span>♞</span> <b id="brand"></b></strong>
 <a href="#bilan">Vue d’ensemble</a><a href="#parties">Mes parties</a>
 <span id="user"></span></nav></header>
@@ -40,6 +40,7 @@
 <div id="reader" hidden><label class="picker">Ouvrir un PGN Lichess<input type="file" accept=".pgn" hidden></label> <span>Lecture sur cet appareil uniquement</span></div>
 <section id="stats"></section>
 <section id="openings"></section>
+<section id="repertoire" hidden></section>
 <section id="trends" hidden></section>
 <section id="parties">
 <h2>Mes parties <span id="count"></span></h2>
@@ -65,11 +66,11 @@
 <p id="progress" role="status"></p>
 <progress id="bar"></progress>
 <button id="run">Analyser la partie</button>
-<div id="advice"></div>
+<p id="bookNote" hidden></p><div id="advice"></div>
 <div id="errors"></div>
 <p id="patterns"></p>
 <details><summary>Méthode et licences</summary>
 <p>Évaluation en pions du point de vue du joueur étudié. Perte estimée de chances de gain selon le modèle logistique de Lichess. Seuils indicatifs de 5, 10 et 20 points pour une imprécision, une erreur et une gaffe. Un mat vaut ±10 pions pour ce calcul. Les résultats peuvent varier avec la profondeur.</p>
-<a href="engine/Copying.txt">GPLv3</a> · <a href="https://github.com/nmrugg/stockfish.js/tree/602fd7e1a571a2be71f242942db90483731f2a1f">Sources Stockfish.js</a> · <a href="engine/chess-LICENSE.txt">chess.js</a> · <a href="engine/font-LICENSE.txt">DejaVu</a></details>
+<a href="engine/Copying.txt">GPLv3</a> · <a href="https://github.com/nmrugg/stockfish.js/tree/602fd7e1a571a2be71f242942db90483731f2a1f">Sources Stockfish.js</a> · <a href="engine/chess-LICENSE.txt">chess.js</a> · <a href="pieces/LICENSE.txt">Pièces de Cburnett</a></details>
 </div></div></dialog>
 </html>

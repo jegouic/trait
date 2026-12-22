@@ -1,7 +1,7 @@
 import {Chess} from './engine/chess.js';
 
 const el = id => document.getElementById(id);
-const pieces = 'kqrbnp';
+const pieces = {k:'Roi',q:'Dame',r:'Tour',b:'Fou',n:'Cavalier',p:'Pion'};
 const french = san => san.replace(/[KQRBN]/g, c => ({K:'R',Q:'D',R:'T',B:'F',N:'C'})[c]);
 const chance = cp => 100 / (1 + Math.exp(-0.00368208 * Math.max(-1000,Math.min(1000,cp))));
 const score = s => s.checkmate ? (s.cp>0 ? 'mat donné' : 'mat subi') : s.mate ? 'mat ' + (s.cp > 0 ? 'pour toi' : 'contre toi') +
@@ -19,10 +19,14 @@ function draw(fen, move, flipped) {
     if (square===move?.from || square===move?.to) cell.classList.add('played');
     const piece = cells[index];
     if (piece) {
-      cell.textContent = String.fromCharCode(0x265a + pieces.indexOf(piece.type));
-      if (piece.color==='w') cell.classList.add('white');
+      const image = new Image();
+      image.src = './pieces/' + piece.color + piece.type + '.svg';
+      image.alt = pieces[piece.type] + (piece.color==='w' ? ' (blancs) ' : ' (noirs) ') + square;
+      image.draggable = false;
+      cell.append(image);
     }
-    cell.dataset.label = (i%8===0 ? square[1] : '') + (i>=56 ? square[0] : '');
+    if (i%8===0) cell.dataset.rank = square[1];
+    if (i>=56) cell.dataset.file = square[0];
     board.append(cell);
   }
 }
@@ -77,7 +81,7 @@ function findings(moves, scores, side) {
   return list.sort((a,b) => b.loss-a.loss);
 }
 
-export async function openGame(game, cache, target) {
+export async function openGame(game, cache, target, note) {
   const dialog = el('study');
   if (dialog.open) return;
   const board = new Chess();
@@ -106,6 +110,8 @@ export async function openGame(game, cache, target) {
   el('run').textContent = 'Analyser la partie';
   function go(n) {
     ply = Math.max(0,Math.min(n,moves.length));
+    el("bookNote").hidden = !note || ply!==target;
+    el("bookNote").textContent = note || "";
     draw(fens[ply],moves[ply-1],side==='b');
     el('ply').textContent = ply ? label(ply-1) : 'Départ';
     el('first').disabled = el('back').disabled = !ply;
