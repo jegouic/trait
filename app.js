@@ -24,6 +24,11 @@ function cadence(value) {
 }
 
 function render({user, updated, games}) {
+  const selection = find('[name=opening]');
+  const previous = selection.value;
+  selection.length = 1;
+  find('#stats').replaceChildren();
+  find('#openings').replaceChildren();
   find('#user').textContent = user;
   find('#sync').textContent = updated ?
     'Dernière synchronisation le ' + new Date(updated).toLocaleString('fr-FR') :
@@ -47,6 +52,7 @@ function render({user, updated, games}) {
   for (const name of [...openings.keys()].sort()) {
     find('[name=opening]').add(new Option(name,name));
   }
+  selection.value = openings.has(previous) ? previous : '';
   const form = find('#parties form');
   function filter() {
     const f = Object.fromEntries(new FormData(form));
@@ -123,6 +129,7 @@ function localReader() {
       find('[name=opening]').length = 1;
       find('#parties form').onreset = null;
       find('#parties form').reset();
+      find('#updates').hidden = true;
       render(data);
       find('#sync').textContent = 'Fichier local · À rouvrir après actualisation';
     } catch {
@@ -166,10 +173,11 @@ async function personalReader() {
           name:'PBKDF2', salt:bytes.slice(0,16), iterations:600000, hash:'SHA-256'
         }, base, 256));
       }
-      const key = await crypto.subtle.importKey('raw', raw, 'AES-GCM', false, ['decrypt']);
+      const key = await crypto.subtle.importKey('raw', raw, 'AES-GCM', false, ['encrypt','decrypt']);
       const clear = await crypto.subtle.decrypt({name:'AES-GCM',iv:bytes.slice(16,28)},
         key, bytes.slice(28));
-      render(JSON.parse(new TextDecoder().decode(clear)));
+      const carnet = JSON.parse(new TextDecoder().decode(clear));
+      render(carnet);
       find('#sync').textContent = 'Carnet personnel · Export du 22 décembre 2026';
       if (!saved && find('#remember').checked) {
         try { localStorage.setItem(memory,btoa(String.fromCharCode(...raw))); }
@@ -181,6 +189,7 @@ async function personalReader() {
       find('#lock').hidden = false;
       localReader();
       find('#message').textContent = '';
+      startSync(carnet, key);
     } catch (error) {
       if (saved && error.name === 'OperationError') forget();
       notice.textContent = error.name === 'OperationError' ?
@@ -200,3 +209,124 @@ else fetch('games.json', {cache:'no-store'}).then(response => {
   if (!response.ok) throw Error();
   return response.json();
 }).then(render).catch(personalReader);
+
+function lichessRow(game, user) {
+  if (!game.rated || game.speed !== 'rapid' ||
+      ['started','created','aborted','noStart'].includes(game.status)) return null;
+  const side = ['white','black'].find(s =>
+    game.players[s].user?.name?.toLowerCase() === user.toLowerCase());
+  if (!side || !/^[a-zA-Z0-9]{8}$/.test(game.id)) throw Error('Format inattendu');
+  const opponent = game.players[side === 'white' ? 'black' : 'white'];
+  return {
+    id:game.id, date:new Date(game.createdAt).toISOString(), side,
+    result:!game.winner ? 'Nulle' : game.winner === side ? 'Victoire' : 'Défaite',
+    opponent:opponent.user?.name || opponent.name || 'Anonyme', rating:opponent.rating,
+    opening:game.opening?.name, analyzed:!!game.analysis?.length,
+    speed:game.clock ? game.clock.initial + '+' + game.clock.increment : game.speed
+  };
+}
+
+const cacheName = 'trait.rapid.v1';
+const cooldownName = 'trait.retry';
+let retryAt = 0;
+
+async function saveCache(key, data) {
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const bytes = new TextEncoder().encode(JSON.stringify(data));
+  const encrypted = await crypto.subtle.encrypt({name:'AES-GCM',iv}, key, bytes);
+  const buffer = new Uint8Array(12 + encrypted.byteLength);
+  buffer.set(iv);
+  buffer.set(new Uint8Array(encrypted),12);
+  let binary = '';
+  for (let i=0; i<buffer.length; i+=8192) {
+    binary += String.fromCharCode(...buffer.subarray(i,i+8192));
+  }
+  localStorage.setItem(cacheName, btoa(binary));
+}
+
+async function startSync(carnet, key) {
+  const button = find('#refresh'), feedback = find('#feedback');
+  const input = find('#reader input');
+  const games = new Map(carnet.games.map(g => [g.id,g]));
+  const show = () => {
+    carnet.games = [...games.values()].sort((a,b) => Date.parse(b.date)-Date.parse(a.date));
+    render(carnet);
+  };
+  async function update() {
+    try {
+      retryAt = Math.max(retryAt, Number(localStorage.getItem(cooldownName)) || 0);
+      const saved = localStorage.getItem(cacheName);
+      if (saved) {
+        const bytes = Uint8Array.from(atob(saved), c => c.charCodeAt(0));
+        const plain = await crypto.subtle.decrypt({name:'AES-GCM',iv:bytes.slice(0,12)},
+          key, bytes.slice(12));
+        const cache = JSON.parse(new TextDecoder().decode(plain));
+        if (cache.user === carnet.user && (!carnet.updated || cache.updated > carnet.updated)) {
+          for (const game of cache.games) games.set(game.id,game);
+          carnet.updated = cache.updated;
+        }
+      }
+    } catch { /* Le carnet de départ reste disponible sans stockage local. */ }
+    show();
+    const before = games.size;
+    while (true) {
+      if (Date.now() < retryAt) {
+        feedback.textContent = 'Limite Lichess atteinte. Réessaie après ' +
+          new Date(retryAt).toLocaleTimeString('fr-FR') + '.';
+        return;
+      }
+      // Une heure de recouvrement pour les parties encore en cours au dernier passage.
+      const last = Date.parse(carnet.games[0].date);
+      const query = new URLSearchParams({since:last-3600000, max:500, sort:'dateAsc',
+        perfType:'rapid',rated:true,finished:true,ongoing:false,opening:true,evals:true,moves:false});
+      const url = 'https://lichess.org/api/games/user/' + encodeURIComponent(carnet.user);
+      const response = await fetch(url + '?' + query, {
+        headers:{Accept:'application/x-ndjson'},credentials:'omit',
+        referrerPolicy:'no-referrer',cache:'no-store',signal:AbortSignal.timeout(90000)
+      });
+      if (response.status === 429) {
+        retryAt = Date.now() + Math.max(60,Number(response.headers.get('Retry-After')) || 0)*1000;
+        try { localStorage.setItem(cooldownName,String(retryAt)); } catch {}
+        continue;
+      }
+      if (!response.ok) throw Error('HTTP ' + response.status);
+      const rows = (await response.text()).split('\n').filter(line => line.trim())
+        .map(line => lichessRow(JSON.parse(line),carnet.user));
+      for (const row of rows) {
+        if (!row) continue;
+        const old = games.get(row.id);
+        row.analyzed ||= !!old?.analyzed;
+        row.opening ||= old?.opening;
+        games.set(row.id,row);
+      }
+      if (rows.length < 500) carnet.updated = new Date().toISOString();
+      show();
+      let stored = true;
+      try { await saveCache(key,carnet); } catch { stored = false; }
+      if (rows.length < 500) {
+        const n = games.size-before;
+        feedback.textContent = (n ? '+' + n + (n===1 ? ' partie' : ' parties') : 'À jour') +
+          ' · Rapides classées' + (stored ? '' : ' · Sauvegarde locale indisponible');
+        return;
+      }
+      if (Date.parse(carnet.games[0].date) <= last) throw Error('Lot incomplet');
+    }
+  }
+  async function refresh() {
+    if (button.disabled) return;
+    button.disabled = input.disabled = true;
+    feedback.textContent = 'Synchronisation avec Lichess…';
+    try {
+      if (navigator.locks) await navigator.locks.request('trait.lichess', update);
+      else await update();
+    } catch (error) {
+      const status = /^HTTP \d+$/.test(error.message) ? ' (' + error.message + ')' : '';
+      feedback.textContent = 'Synchronisation impossible' + status + '. Parties conservées. Réessaie plus tard.';
+    } finally {
+      button.disabled = input.disabled = false;
+    }
+  }
+  find('#updates').hidden = false;
+  button.onclick = refresh;
+  await refresh();
+}
