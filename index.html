@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="fr">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Trait</title>
+<link rel="stylesheet" href="style.css">
+<script defer src="app.js"></script>
+<header><nav><strong><span>♞</span> <b id="brand"></b></strong>
+<a href="#bilan">Vue d’ensemble</a><a href="#parties">Mes parties</a>
+<span id="user"></span></nav></header>
+<main id="bilan">
+<section class="hero">
+<small>Journal d’échecs</small>
+<h1>Vue d’ensemble</h1>
+<div id="sync"></div>
+<svg aria-hidden="true" viewBox="0 0 360 180">
+<defs>
+<pattern id="grid" width="56" height="56" patternUnits="userSpaceOnUse" patternTransform="skewX(-38) scale(1 .5)"><path fill="#839888" d="M0 0h28v28H0zM28 28h28v28H28z"/></pattern>
+<pattern id="shade" width="4" height="4" patternUnits="userSpaceOnUse" patternTransform="rotate(32)"><path stroke="#354E43" d="M1 0v4"/></pattern>
+</defs>
+<circle fill="#bf835e" cx="230" cy="93" r="79"/>
+<path fill="url(#grid)" d="M110 112H360v68H0Z"/>
+<g stroke="#24392f" stroke-width="2" fill="#f1efe6" stroke-linejoin="round">
+<path d="M133 143q0-9 10-14l5-9q13-9 12-55l-11-8-4-31h17v13h11V26h17v13h11V26h17l-4 31-11 8q-1 46 12 55l5 9q10 5 10 14q-48 12-97 0Z"/>
+<path fill="url(#shade)" stroke="none" d="M186 148q10-47 4-82l11-12V40h10v-9h6l-4 26-11 9q-1 46 12 54l5 9q10 5 10 14Z"/>
+<path fill="none" d="M149 57q32 5 65 0m-54 9q21 4 43 0m-55 54q33 6 67 0m-72 9q38 8 77 0"/>
+<path fill="#354E43" d="M225 155q0-10 10-15 13-16 12-32-11-4 0-9a20 20 0 1 1 24 0q11 5 0 9-1 16 12 32 10 5 10 15-34 10-68 0Z"/>
+<path fill="none" stroke="#bcc7ad" d="M235 144q23 6 48 0m-38-62q0-11 11-13m-4 44-6 22"/>
+</g></svg>
+</section>
+<div id="reader" hidden><label class="picker">Ouvrir un PGN Lichess<input type="file" accept=".pgn" hidden></label> <span>Lecture sur cet appareil uniquement</span></div>
+<section id="stats"></section>
+<section id="openings"></section>
+<section id="parties">
+<h2>Mes parties <span id="count"></span></h2>
+<form>
+<label>Couleur<select name="side"><option value="">Toutes</option><option value="white">Blancs</option><option value="black">Noirs</option></select></label>
+<label>Résultat<select name="result"><option value="">Tous</option><option>Victoire</option><option>Nulle</option><option>Défaite</option></select></label>
+<label>Ouverture<select name="opening"><option value="">Toutes</option></select></label>
+<label>Du<input name="from" type="date"></label><label>Au<input name="to" type="date"></label>
+<button type="reset">Réinitialiser</button>
+</form>
+<div class="scroll"><table><thead><tr><th>Date</th><th>Adversaire</th><th>Couleur</th><th>Résultat</th><th>Ouverture</th><th>Cadence</th><th>Lichess</th></tr></thead><tbody></tbody></table></div>
+<div id="message" role="status"></div>
+</section></main>
+</html>
