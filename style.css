@@ -82,3 +82,13 @@ th{background:var(--paper);color:var(--muted);letter-spacing:.8px}
 .report details,#patterns{font-size:12px;color:var(--muted)}
 summary{cursor:pointer}
 @media(max-width:720px){.studyGrid{grid-template-columns:1fr;gap:10px}#study{padding:14px}.studyTop h2{font-size:18px}#board{max-width:400px;margin:auto}.studyTop button{white-space:nowrap}}
+#trends{background:var(--light);padding:clamp(16px,3vw,32px);border:1px solid var(--line);border-radius:14px}
+#trends small{color:var(--muted);line-height:1.6}
+#trends h2{margin:10px 0}
+#trends h3{margin:24px 0 12px}
+#trends p{color:var(--muted);line-height:1.6}
+.phase{display:grid;grid-template-columns: minmax(100px,160px) 1fr 66px;align-items:center;gap:12px;padding:7px 0}
+.phase progress{width:100%;accent-color:var(--green)}
+#trends details{border-top:1px solid var(--line);padding:12px 0;line-height:1.6}
+#trends summary{font-weight:550;color:var(--green)}
+#trends button{height:auto;text-align:left;margin:0}

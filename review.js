@@ -77,7 +77,7 @@ function findings(moves, scores, side) {
   return list.sort((a,b) => b.loss-a.loss);
 }
 
-export async function openGame(game, cache) {
+export async function openGame(game, cache, target) {
   const dialog = el('study');
   if (dialog.open) return;
   const board = new Chess();
@@ -115,6 +115,10 @@ export async function openGame(game, cache) {
     if (current?.best && played) {
       const best = new Chess(fens[ply]).move(current.best);
       detail += '\nStockfish propose ' + french(best.san) + ' (' + best.from + ' → ' + best.to + ')';
+    }
+    if (played && scores[ply+1]?.best && played.color===side) {
+      const reply = new Chess(fens[ply+1]).move(scores[ply+1].best);
+      detail += '\nMeilleure réponse à ton coup · ' + french(reply.san);
     }
     if (current) detail += '\nÉvaluation pour toi · ' + score(current) +
       (scores[ply+1] ? ' → ' + score(scores[ply+1]) : '');
@@ -207,4 +211,5 @@ export async function openGame(game, cache) {
   dialog.scrollTop = 0;
   if (scores.length===fens.length) report();
   else go(0);
+  if (Number.isInteger(target)) go(target);
 }

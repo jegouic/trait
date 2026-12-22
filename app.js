@@ -73,7 +73,7 @@ function render({user, updated, games}) {
       review.onclick = async () => {
         review.disabled = true;
         try {
-          const module = await import('./review.js?v=4');
+          const module = await import('./review.js?v=5');
           await module.openGame(game, game.pgn ? null : reviewCache);
         } catch { review.textContent = 'Réessayer'; }
         finally { review.disabled = false; }
@@ -146,6 +146,7 @@ function localReader() {
       find('#parties form').onreset = null;
       find('#parties form').reset();
       find('#updates').hidden = true;
+      find('#trends').hidden = true;
       render(data);
       find('#sync').textContent = 'Fichier local · À rouvrir après actualisation';
     } catch {
@@ -194,16 +195,20 @@ async function personalReader() {
       const clear = await crypto.subtle.decrypt({name:'AES-GCM',iv:bytes.slice(16,28)},
         key, bytes.slice(28));
       const carnet = JSON.parse(new TextDecoder().decode(clear));
+      const study = carnet.study;
+      delete carnet.study;
+      const base = study?.reviews || {};
       reviewCache = {
         async read() {
           try {
             const bytes = Uint8Array.from(atob(localStorage.getItem('trait.stockfish.v1')), c => c.charCodeAt(0));
             const clear = await crypto.subtle.decrypt({name:'AES-GCM',iv:bytes.slice(0,12)}, key, bytes.slice(12));
-            return JSON.parse(new TextDecoder().decode(clear));
-          } catch { return {}; }
+            return {...base, ...JSON.parse(new TextDecoder().decode(clear))};
+          } catch { return {...base}; }
         },
         async write(data) {
-          await saveCache(key, data, 'trait.stockfish.v1');
+          const changes = Object.fromEntries(Object.entries(data).filter(([id,row]) => base[id] !== row));
+          await saveCache(key, changes, 'trait.stockfish.v1');
           for (const id of Object.keys(data)) reviewed.add(id);
           for (const button of document.querySelectorAll('.review')) {
             if (reviewed.has(button.dataset.game)) button.textContent = 'Revoir';
@@ -212,6 +217,7 @@ async function personalReader() {
       };
       for (const id of Object.keys(await reviewCache.read())) reviewed.add(id);
       render(carnet);
+      if (study) displayStudy(study, carnet.games);
       find('#sync').textContent = 'Carnet personnel · Export du 22 décembre 2026';
       if (!saved && find('#remember').checked) {
         try { localStorage.setItem(memory,btoa(String.fromCharCode(...raw))); }
@@ -367,4 +373,52 @@ async function startSync(carnet, key) {
   find('#updates').hidden = false;
   button.onclick = refresh;
   await refresh();
+}
+
+function displayStudy({totals,stats,motifs,reviews}, games) {
+  const panel = find('#trends');
+  panel.hidden = false;
+  function add(tag, text, parent=panel) {
+    const node = document.createElement(tag);
+    node.textContent = text;
+    parent.append(node);
+    return node;
+  }
+  add('small','Stockfish 17.1 Lite · profondeur 10 · ' + Object.keys(reviews).length + ' parties de référence');
+  add('h2','Mes erreurs récurrentes');
+  add('p',totals.gaffe + ' gaffes · ' + totals.erreur + ' erreurs · ' + totals.imprécision +
+    ' imprécisions sur ' + Object.values(totals).reduce((a,b)=>a+b,0).toLocaleString('fr-FR') + ' coups joués');
+  add('h3','Fréquence des erreurs et gaffes');
+  for (const phase of ['10 premiers coups','coups 11 à 30','après le 30ᵉ coup']) {
+    const row = stats[phase];
+    const total = Object.values(row).reduce((a,b)=>a+b,0);
+    const mistakes = (row.erreur||0) + (row.gaffe||0);
+    const line = add('div','');
+    line.className = 'phase';
+    add('span',phase,line);
+    const bar = add('progress','',line);
+    bar.max = 0.2;
+    bar.value = mistakes/total;
+    add('b',(mistakes/total).toLocaleString('fr-FR',{style:'percent',maximumFractionDigits:1}),line);
+  }
+  add('h3','Positions à revoir');
+  add('p','Déplie un thème pour retrouver les positions avant ton coup. Une même position peut illustrer plusieurs thèmes.');
+  for (const motif of [...motifs].sort((a,b)=>b.games-a.games)) {
+    const group = add('details','');
+    add('summary',motif.tag + ' · ' + motif.count + ' cas sur ' + motif.games +
+      (motif.games>1 ? ' parties' : ' partie'),group);
+    for (const item of motif.items) {
+      const game = games.find(g=>g.id===item.id);
+      if (!game) continue;
+      const move = (1+Math.floor(item.i/2))+(item.i%2?'… ':'. ')+item.played;
+      const button = add('button',game.opponent+' · '+move+' → '+item.best,group);
+      button.onclick = async () => {
+        const module = await import('./review.js?v=5');
+        const snapshot = await reviewCache.read();
+        snapshot[game.id] = reviews[game.id];
+        await module.openGame(game,{read:async()=>snapshot, write:reviewCache.write},item.i);
+      };
+    }
+  }
+  add('p','Bilan initial fixe. Une prise sans reprise indique qu’aucune reprise immédiate sur la même case n’est légale. Un avantage dissipé passe de +2 pions ou plus à +0,50 ou moins. Les mats en un sont recensés même si la position reste gagnante.');
 }
