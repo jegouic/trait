@@ -1,3 +1,4 @@
+const reviewed = new Set();
 const find = selector => document.querySelector(selector);
 find('#brand').textContent = document.title;
 
@@ -63,6 +64,21 @@ function render({user, updated, games}) {
       if (['side','result','opening'].some(k => f[k] && f[k] !== game[k]) ||
           (f.from && (!day || day < f.from)) || (f.to && (!day || day > f.to))) continue;
       const row = body.insertRow();
+      const review = document.createElement('button');
+      review.textContent = game.moves?.length || game.pgn ? 'Analyser' : 'Coups indisponibles';
+      review.disabled = !game.moves?.length && !game.pgn;
+      if (!game.pgn && reviewed.has(game.id)) review.textContent = 'Revoir';
+      review.dataset.game = game.id;
+      review.className = 'review';
+      review.onclick = async () => {
+        review.disabled = true;
+        try {
+          const module = await import('./review.js?v=4');
+          await module.openGame(game, game.pgn ? null : reviewCache);
+        } catch { review.textContent = 'Réessayer'; }
+        finally { review.disabled = false; }
+      };
+      row.insertCell().append(review);
       const fields = [day?.split('-').reverse().join('/'),
         game.opponent + (game.rating ? ' · ' + game.rating : ''),
         game.side === 'white' ? '○ Blancs' : '● Noirs', game.result, game.opening,
@@ -89,7 +105,7 @@ function render({user, updated, games}) {
 // Lecture locale des en-têtes des exports Lichess, sans transfert du fichier.
 function readExport(text) {
   const entries = text.split(/(?=^\[Event ")/m).map(block => ({
-    tags: Object.fromEntries([...block.matchAll(/^\[(\w+) "(.*)"\]\r?$/gm)]
+    pgn:block, tags: Object.fromEntries([...block.matchAll(/^\[(\w+) "(.*)"\]\r?$/gm)]
       .map(m => [m[1], m[2]])),
     analyzed: block.includes('[%eval ')
   })).filter(({tags:t}) => t.White && t.Black && ['1-0','0-1','1/2-1/2'].includes(t.Result));
@@ -100,13 +116,13 @@ function readExport(text) {
   const user = common.length === 1 ? common[0] : prompt('Quel est ton pseudo Lichess ?')?.trim();
   if (!user) throw Error();
   const unique = new Map();
-  for (const {tags:t, analyzed} of entries) {
+  for (const {tags:t, pgn, analyzed} of entries) {
     const white = t.White.toLowerCase() === user.toLowerCase();
     if (!white && t.Black.toLowerCase() !== user.toLowerCase()) continue;
     const id = t.Site?.match(/^https?:\/\/lichess\.org\/(?:game\/)?([a-zA-Z0-9]{8})/)?.[1];
     if (!id) continue;
     const day = t.UTCDate || t.Date;
-    unique.set(id, {id, analyzed, date:day?.replaceAll('.', '-'),
+    unique.set(id, {id, pgn, analyzed, date:day?.replaceAll('.', '-'),
       side:white ? 'white' : 'black', opponent:white ? t.Black : t.White,
       rating:white ? t.BlackElo : t.WhiteElo, opening:t.Opening, speed:t.TimeControl,
       result:t.Result === '1/2-1/2' ? 'Nulle' :
@@ -140,6 +156,7 @@ function localReader() {
   };
 }
 
+let reviewCache;
 const memory = 'trait.carnet.v1';
 function forget() {
   try { localStorage.removeItem(memory); } catch {}
@@ -177,6 +194,23 @@ async function personalReader() {
       const clear = await crypto.subtle.decrypt({name:'AES-GCM',iv:bytes.slice(16,28)},
         key, bytes.slice(28));
       const carnet = JSON.parse(new TextDecoder().decode(clear));
+      reviewCache = {
+        async read() {
+          try {
+            const bytes = Uint8Array.from(atob(localStorage.getItem('trait.stockfish.v1')), c => c.charCodeAt(0));
+            const clear = await crypto.subtle.decrypt({name:'AES-GCM',iv:bytes.slice(0,12)}, key, bytes.slice(12));
+            return JSON.parse(new TextDecoder().decode(clear));
+          } catch { return {}; }
+        },
+        async write(data) {
+          await saveCache(key, data, 'trait.stockfish.v1');
+          for (const id of Object.keys(data)) reviewed.add(id);
+          for (const button of document.querySelectorAll('.review')) {
+            if (reviewed.has(button.dataset.game)) button.textContent = 'Revoir';
+          }
+        }
+      };
+      for (const id of Object.keys(await reviewCache.read())) reviewed.add(id);
       render(carnet);
       find('#sync').textContent = 'Carnet personnel · Export du 22 décembre 2026';
       if (!saved && find('#remember').checked) {
@@ -221,7 +255,7 @@ function lichessRow(game, user) {
     id:game.id, date:new Date(game.createdAt).toISOString(), side,
     result:!game.winner ? 'Nulle' : game.winner === side ? 'Victoire' : 'Défaite',
     opponent:opponent.user?.name || opponent.name || 'Anonyme', rating:opponent.rating,
-    opening:game.opening?.name, analyzed:!!game.analysis?.length,
+    moves:game.moves?.split(" "), opening:game.opening?.name, analyzed:!!game.analysis?.length,
     speed:game.clock ? game.clock.initial + '+' + game.clock.increment : game.speed
   };
 }
@@ -230,7 +264,7 @@ const cacheName = 'trait.rapid.v1';
 const cooldownName = 'trait.retry';
 let retryAt = 0;
 
-async function saveCache(key, data) {
+async function saveCache(key, data, name = cacheName) {
   const iv = crypto.getRandomValues(new Uint8Array(12));
   const bytes = new TextEncoder().encode(JSON.stringify(data));
   const encrypted = await crypto.subtle.encrypt({name:'AES-GCM',iv}, key, bytes);
@@ -241,7 +275,7 @@ async function saveCache(key, data) {
   for (let i=0; i<buffer.length; i+=8192) {
     binary += String.fromCharCode(...buffer.subarray(i,i+8192));
   }
-  localStorage.setItem(cacheName, btoa(binary));
+  localStorage.setItem(name, btoa(binary));
 }
 
 async function startSync(carnet, key) {
@@ -262,13 +296,15 @@ async function startSync(carnet, key) {
           key, bytes.slice(12));
         const cache = JSON.parse(new TextDecoder().decode(plain));
         if (cache.user === carnet.user && (!carnet.updated || cache.updated > carnet.updated)) {
-          for (const game of cache.games) games.set(game.id,game);
+          for (const game of cache.games) games.set(game.id,{...games.get(game.id), ...game});
           carnet.updated = cache.updated;
         }
       }
     } catch { /* Le carnet de départ reste disponible sans stockage local. */ }
     show();
     const before = games.size;
+    // Récupérer aussi les coups absents du cache de la version précédente.
+    let cursor = Date.parse((carnet.games.filter(g => !g.moves?.length).at(-1) || carnet.games[0]).date);
     while (true) {
       if (Date.now() < retryAt) {
         feedback.textContent = 'Limite Lichess atteinte. Réessaie après ' +
@@ -276,9 +312,9 @@ async function startSync(carnet, key) {
         return;
       }
       // Une heure de recouvrement pour les parties encore en cours au dernier passage.
-      const last = Date.parse(carnet.games[0].date);
+      const last = cursor;
       const query = new URLSearchParams({since:last-3600000, max:500, sort:'dateAsc',
-        perfType:'rapid',rated:true,finished:true,ongoing:false,opening:true,evals:true,moves:false});
+        perfType:'rapid',rated:true,finished:true,ongoing:false,opening:true,evals:true,moves:true});
       const url = 'https://lichess.org/api/games/user/' + encodeURIComponent(carnet.user);
       const response = await fetch(url + '?' + query, {
         headers:{Accept:'application/x-ndjson'},credentials:'omit',
@@ -295,6 +331,7 @@ async function startSync(carnet, key) {
       for (const row of rows) {
         if (!row) continue;
         const old = games.get(row.id);
+        row.moves ||= old?.moves;
         row.analyzed ||= !!old?.analyzed;
         row.opening ||= old?.opening;
         games.set(row.id,row);
@@ -309,7 +346,8 @@ async function startSync(carnet, key) {
           ' · Rapides classées' + (stored ? '' : ' · Sauvegarde locale indisponible');
         return;
       }
-      if (Date.parse(carnet.games[0].date) <= last) throw Error('Lot incomplet');
+      cursor = Math.max(...rows.filter(Boolean).map(row => Date.parse(row.date)));
+      if (cursor <= last) throw Error('Lot incomplet');
     }
   }
   async function refresh() {
