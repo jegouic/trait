@@ -44,3 +44,13 @@ th{background:var(--paper);color:var(--muted);letter-spacing:.8px}
 .picker{display:inline-block;background:var(--green);color:white;cursor:pointer;padding:12px 16px;border-radius:6px;margin:0 12px 6px 0;font-size:14px;position:relative}
 .picker input{position:absolute;inset:0;opacity:0;cursor:pointer;margin:0}
 .picker:focus-within{outline:2px solid var(--ink)}
+[hidden]{display:none!important}
+#gate{max-width:460px;margin:32px auto;background:var(--light);padding:26px;border-radius:12px}
+#gate h2{margin:0}
+#unlock{display:grid;grid-template-columns:100%;gap:18px}
+#unlock label,#unlock input{font-size:16px}
+#unlock .remember{display:flex;align-items:center;gap:8px;font-size:14px}
+#remember{width:18px;height:18px;margin:0;accent-color:var(--green)}
+#unlock button{width:100%;background:var(--green);color:white;text-decoration:none;font-size:16px}
+#notice{color:#93442c}
+#lock{margin-left:auto}

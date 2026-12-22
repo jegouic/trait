@@ -3,8 +3,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Trait</title>
-<link rel="stylesheet" href="style.css">
-<script defer src="app.js"></script>
+<link rel="stylesheet" href="style.css?v=2">
+<script defer src="app.js?v=2"></script>
 <header><nav><strong><span>♞</span> <b id="brand"></b></strong>
 <a href="#bilan">Vue d’ensemble</a><a href="#parties">Mes parties</a>
 <span id="user"></span></nav></header>
@@ -28,6 +28,14 @@
 <path fill="none" stroke="#bcc7ad" d="M235 144q23 6 48 0m-38-62q0-11 11-13m-4 44-6 22"/>
 </g></svg>
 </section>
+<section id="gate" hidden>
+<h2>Mon carnet</h2>
+<form id="unlock" method="dialog">
+<label>Code personnel<input id="code" type="password" autocomplete="current-password" required></label>
+<label class="remember"><input id="remember" type="checkbox"> Mémoriser sur cet appareil personnel</label>
+<button>Ouvrir mon carnet</button>
+</form><p id="notice" role="status"></p></section>
+<button id="lock" hidden>Verrouiller et oublier cet appareil</button>
 <div id="reader" hidden><label class="picker">Ouvrir un PGN Lichess<input type="file" accept=".pgn" hidden></label> <span>Lecture sur cet appareil uniquement</span></div>
 <section id="stats"></section>
 <section id="openings"></section>

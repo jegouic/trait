@@ -47,7 +47,7 @@ function render({user, updated, games}) {
   for (const name of [...openings.keys()].sort()) {
     find('[name=opening]').add(new Option(name,name));
   }
-  const form = find('form');
+  const form = find('#parties form');
   function filter() {
     const f = Object.fromEntries(new FormData(form));
     const body = find('tbody');
@@ -121,8 +121,8 @@ function localReader() {
       find('#stats').replaceChildren();
       find('#openings').replaceChildren();
       find('[name=opening]').length = 1;
-      find('form').onreset = null;
-      find('form').reset();
+      find('#parties form').onreset = null;
+      find('#parties form').reset();
       render(data);
       find('#sync').textContent = 'Fichier local · À rouvrir après actualisation';
     } catch {
@@ -133,8 +133,70 @@ function localReader() {
   };
 }
 
-if (location.hostname.endsWith('.github.io')) localReader();
+const memory = 'trait.carnet.v1';
+function forget() {
+  try { localStorage.removeItem(memory); } catch {}
+}
+async function personalReader() {
+  const gate = find('#gate'), notice = find('#notice'), form = find('#unlock');
+  find('#parties').hidden = true;
+  gate.hidden = false;
+  find('#sync').textContent = 'Carnet verrouillé';
+  find('#lock').onclick = () => {
+    forget();
+    location.reload();
+  };
+  async function open(saved) {
+    const button = form.querySelector('button');
+    button.disabled = true;
+    notice.textContent = 'Ouverture…';
+    try {
+      const response = await fetch('carnet.bin', {cache:'no-store'});
+      if (!response.ok) throw Error();
+      const bytes = new Uint8Array(await response.arrayBuffer());
+      // 16 octets de sel, 12 octets de nonce, puis contenu et tag GCM.
+      let raw;
+      if (saved) {
+        raw = Uint8Array.from(atob(saved), c => c.charCodeAt(0));
+      } else {
+        const code = find('#code').value.toUpperCase().replace(/[\s-]/g,'');
+        const base = await crypto.subtle.importKey('raw', new TextEncoder().encode(code),
+          'PBKDF2', false, ['deriveBits']);
+        raw = new Uint8Array(await crypto.subtle.deriveBits({
+          name:'PBKDF2', salt:bytes.slice(0,16), iterations:600000, hash:'SHA-256'
+        }, base, 256));
+      }
+      const key = await crypto.subtle.importKey('raw', raw, 'AES-GCM', false, ['decrypt']);
+      const clear = await crypto.subtle.decrypt({name:'AES-GCM',iv:bytes.slice(16,28)},
+        key, bytes.slice(28));
+      render(JSON.parse(new TextDecoder().decode(clear)));
+      find('#sync').textContent = 'Carnet personnel · Export du 22 décembre 2026';
+      if (!saved && find('#remember').checked) {
+        try { localStorage.setItem(memory,btoa(String.fromCharCode(...raw))); }
+        catch { find('#sync').textContent += ' · Mémorisation indisponible'; }
+      }
+      form.reset();
+      gate.hidden = true;
+      find('#parties').hidden = false;
+      find('#lock').hidden = false;
+      localReader();
+      find('#message').textContent = '';
+    } catch (error) {
+      if (saved && error.name === 'OperationError') forget();
+      notice.textContent = error.name === 'OperationError' ?
+        'Code incorrect ou carnet modifié. Réessaie.' : 'Carnet indisponible. Recharge la page.';
+    } finally {
+      button.disabled = false;
+    }
+  }
+  form.onsubmit = event => { event.preventDefault(); open(); };
+  let saved;
+  try { saved = localStorage.getItem(memory); } catch {}
+  if (saved) await open(saved);
+}
+
+if (location.hostname.endsWith('.github.io')) personalReader();
 else fetch('games.json', {cache:'no-store'}).then(response => {
   if (!response.ok) throw Error();
   return response.json();
-}).then(render).catch(localReader);
+}).then(render).catch(personalReader);
