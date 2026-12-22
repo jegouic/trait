@@ -15,6 +15,7 @@ function draw(fen, move, flipped) {
     const index = flipped ? 63-i : i;
     const square = 'abcdefgh'[index%8] + (8-Math.floor(index/8));
     const cell = document.createElement('div');
+    cell.dataset.square = square;
     if ((i%8+Math.floor(i/8))%2) cell.classList.add('dark');
     if (square===move?.from || square===move?.to) cell.classList.add('played');
     const piece = cells[index];
@@ -163,13 +164,25 @@ export async function openGame(game, cache, target, note) {
     active?.stop();
     active = null;
   }
-  dialog.onclose = () => { closed = true; stop(); };
+  let live;
+  el('explore').onclick = () => {
+    if (live) {
+      live.dispose();
+      live = null;
+      go(ply);
+      return;
+    }
+    if (active) el('run').click();
+    live = explore(moves.slice(0,ply).map(m => m.lan), side==='b');
+  };
+  dialog.onclose = () => { closed = true; stop(); live?.dispose(); };
   el('leave').onclick = () => dialog.close();
   el('first').onclick = () => go(0);
   el('last').onclick = () => go(moves.length);
   el('back').onclick = () => go(ply-1);
   el('next').onclick = () => go(ply+1);
   dialog.onkeydown = e => {
+    if (live) return live.keys(e);
     if (e.key==='ArrowRight') go(ply+1);
     if (e.key==='ArrowLeft') go(ply-1);
   };
@@ -218,4 +231,227 @@ export async function openGame(game, cache, target, note) {
   if (scores.length===fens.length) report();
   else go(0);
   if (Number.isInteger(target)) go(target);
+}
+
+// Attendre le bestmove de la recherche interrompue avant d'envoyer la suivante.
+// Ainsi, une ancienne évaluation ne peut pas se retrouver sur le nouvel échiquier.
+function liveEngine(onScore, onFailure) {
+  const worker = new Worker('./engine/stockfish-17.1-lite-single-03e3232.js');
+  let ready = false, busy = false, pending = null, disposed = false, stopping = false;
+  function start() {
+    if (!ready || busy || !pending) return;
+    busy = true;
+    worker.postMessage('position startpos moves ' + pending.join(' '));
+    pending = null;
+    worker.postMessage('go depth 18 movetime 5000');
+  }
+  worker.onerror = () => { if (!disposed) onFailure(); };
+  worker.onmessage = ({data}) => {
+    if (disposed) return;
+    if (data==='uciok') worker.postMessage('isready');
+    if (data==='readyok') { ready = true; start(); }
+    if (data.startsWith('bestmove')) {
+      busy = stopping = false;
+      start();
+      return;
+    }
+    if (!busy || stopping) return;
+    const info = data.match(/^info depth (\d+).*? score (cp|mate) (-?\d+) .*?\bpv (.+)/);
+    if (info) onScore(Number(info[1]),info[2],Number(info[3]),info[4].trim().split(/\s+/));
+  };
+  worker.postMessage('uci');
+  return {
+    evaluate(history) {
+      if (busy && !stopping) { stopping = true; worker.postMessage('stop'); }
+      pending = history;
+      start();
+    },
+    dispose() { disposed = true; worker.terminate(); }
+  };
+}
+
+function explore(prefix, flipped, free=false) {
+  const dialog = el('study'), board = el('board'), chess = new Chess();
+  for (const move of prefix) chess.move(move);
+  const local = [], future = [];
+  let selected, press, promotion, best, finished, engineFailed = false;
+  const events = new AbortController();
+  const listen = (element,type,fn) => element.addEventListener(type,fn,{signal:events.signal});
+  dialog.classList.add('exploring');
+  el('live').hidden = false;
+  el('explore').hidden = free;
+  el('explore').textContent = 'Retour à la partie';
+  const help = 'Touche une pièce puis sa destination, ou fais-la glisser.';
+  function showScore(text, ratio) {
+    el('score').textContent = text;
+    el('balance').style.width = ratio + '%';
+  }
+  function showInfo(depth,type,value,pv) {
+    if (finished) return;
+    const sign = chess.turn()==='w' ? 1 : -1;
+    const trial = new Chess(chess.fen());
+    const line = [];
+    for (const uci of pv.slice(0,8)) {
+      try { line.push(french(trial.move(uci).san)); }
+      catch { break; }
+    }
+    if (!line.length) return;
+    best = pv[0];
+    const cp = value*sign;
+    if (type==='mate') {
+      showScore('Mat en '+Math.abs(value)+' · '+(cp>0?'Blancs':'Noirs'),cp>0?100:0);
+    } else {
+      showScore((cp/100).toLocaleString('fr-FR',{signDisplay:'exceptZero',minimumFractionDigits:2}),chance(cp));
+    }
+    el('depth').textContent = 'Profondeur '+depth;
+    el('playBest').textContent = 'Jouer '+line[0];
+    el('playBest').disabled = !!promotion;
+    el('variation').textContent = 'Suite proposée · '+line.join('  ');
+  }
+  function fail() {
+    engineFailed = true;
+    el('playBest').disabled = true;
+    el('playBest').textContent = 'Moteur indisponible';
+    el('variation').textContent = 'Ferme puis rouvre l’échiquier pour réessayer.';
+  }
+  let worker;
+  try { worker = liveEngine(showInfo,fail); } catch { fail(); }
+  function paint() {
+    const history = chess.history({verbose:true});
+    draw(chess.fen(),history.at(-1),flipped);
+    if (!selected) return;
+    const targets = new Set(chess.moves({square:selected,verbose:true}).map(m=>m.to));
+    for (const cell of board.children) {
+      cell.classList.toggle('selected',cell.dataset.square===selected);
+      cell.classList.toggle('target',targets.has(cell.dataset.square));
+    }
+  }
+  function refresh() {
+    selected = promotion = best = press = null;
+    el('promotion').hidden = true;
+    paint();
+    el('undo').disabled = el('resetLine').disabled = !local.length;
+    el('redo').disabled = !future.length;
+    el('line').textContent = local.map((m,i)=>{
+      const ply = prefix.length+i;
+      return (ply%2 ? (i===0?Math.floor(ply/2)+1+'… ':'') : (ply/2+1)+'. ')+french(m.san);
+    }).join(' ') || 'Position de départ de la variante';
+    el('line').scrollTop = el('line').scrollHeight;
+    el('playBest').disabled = true;
+    el('depth').textContent = el('variation').textContent = '';
+    el('help').textContent = help;
+    finished = chess.isGameOver();
+    const white = chess.turn()==='w';
+    if (finished) {
+      const mate = chess.isCheckmate();
+      el('turn').textContent = mate ? 'Échec et mat' : chess.isStalemate() ? 'Pat' : 'Partie nulle';
+      showScore(mate ? (white?'Les noirs gagnent':'Les blancs gagnent') : '½ – ½',mate?(white?0:100):50);
+      el('playBest').textContent = 'Fin de variante';
+      el('help').textContent = 'Annule un coup pour essayer une autre suite.';
+      worker?.evaluate(null);
+      return;
+    }
+    el('turn').textContent = (white?'Aux blancs':'Aux noirs') + (chess.inCheck()?' · Échec':'');
+    el('playBest').textContent = 'Calcul en cours…';
+    showScore('…',50);
+    if (engineFailed) fail();
+    else worker.evaluate(prefix.concat(local.map(m=>m.lan)));
+  }
+  function play(move) {
+    local.push(chess.move(move));
+    future.length = 0;
+    refresh();
+  }
+  function choose(square) {
+    if (finished || !square) return;
+    promotion = null;
+    el('promotion').hidden = true;
+    el('playBest').disabled = !best;
+    if (selected) {
+      const move = chess.moves({square:selected,verbose:true}).find(m=>m.to===square);
+      if (move?.promotion) {
+        promotion = {from:selected,to:square};
+        el('promotion').hidden = false;
+        el('playBest').disabled = true;
+        return;
+      }
+      if (move) return play(move.lan);
+    }
+    selected = selected!==square && chess.get(square)?.color===chess.turn() ? square : null;
+    paint();
+  }
+  const squareAt = e => document.elementFromPoint(e.clientX,e.clientY)?.closest('[data-square]')?.dataset.square;
+  listen(board,'pointerdown',e=>{
+    if (finished || !e.isPrimary || e.button!==0) return;
+    const square = squareAt(e);
+    if (!square) return;
+    board.setPointerCapture(e.pointerId);
+    press = {square, x:e.clientX, y:e.clientY, own:chess.get(square)?.color===chess.turn()};
+    if (press.own && square!==selected) {
+      press.chosen = true;
+      choose(square);
+    }
+  });
+  listen(board,'pointermove',e=>{
+    if (!press?.own || !e.isPrimary) return;
+    const img = board.querySelector('.selected img');
+    if (!img) return;
+    img.style.zIndex = '2';
+    img.style.transform = 'translate('+(e.clientX-press.x)+'px,'+(e.clientY-press.y)+'px)';
+  });
+  listen(board,'pointercancel',()=>{ press=null; paint(); });
+  listen(board,'pointerup',e=>{
+    if (!press || !e.isPrimary) return;
+    const to = squareAt(e);
+    if (to && (to!==press.square || !press.chosen)) choose(to);
+    else paint();
+    press = null;
+  });
+  for (const button of el('promotion').querySelectorAll('button')) {
+    listen(button,'click',()=>{ if (promotion) play({...promotion,promotion:button.value}); });
+  }
+  listen(el('playBest'),'click',()=>{ if (best) play(best); });
+  listen(el('flip'),'click',()=>{ flipped=!flipped; paint(); });
+  listen(el('undo'),'click',()=>{
+    if (!local.length) return;
+    future.push(local.pop());
+    chess.undo();
+    refresh();
+  });
+  listen(el('redo'),'click',()=>{
+    if (!future.length) return;
+    local.push(chess.move(future.pop().lan));
+    refresh();
+  });
+  listen(el('resetLine'),'click',()=>{
+    while (local.length) { future.push(local.pop()); chess.undo(); }
+    refresh();
+  });
+  refresh();
+  dialog.scrollTop = 0;
+  return {
+    keys(e) {
+      if (e.key==='ArrowLeft') el('undo').click();
+      if (e.key==='ArrowRight') el('redo').click();
+    },
+    dispose() {
+      events.abort();
+      worker?.dispose();
+      dialog.classList.remove('exploring');
+      el('live').hidden = true;
+      el('explore').hidden = false;
+      el('explore').textContent = 'Explorer cette position';
+    }
+  };
+}
+
+export function freeBoard() {
+  const dialog = el('study');
+  if (dialog.open) return;
+  el('duel').textContent = 'Échiquier libre';
+  el('leave').onclick = () => dialog.close();
+  const live = explore([],false,true);
+  dialog.onkeydown = live.keys;
+  dialog.onclose = live.dispose;
+  dialog.showModal();
 }

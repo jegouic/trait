@@ -73,7 +73,7 @@ function render({user, updated, games}) {
       review.onclick = async () => {
         review.disabled = true;
         try {
-          const module = await import('./review.js?v=6');
+          const module = await import('./review.js?v=7');
           await module.openGame(game, game.pgn ? null : reviewCache);
         } catch { review.textContent = 'Réessayer'; }
         finally { review.disabled = false; }
@@ -164,7 +164,7 @@ async function refreshBook(games) {
   currentGames = games;
   const revision = ++generation;
   try {
-    const module = await import('./repertoire.js?v=6');
+    const module = await import('./repertoire.js?v=7');
     const reviews = await reviewCache.read();
     if (revision===generation) module.displayRepertoire(games,openingBook,reviews,reviewCache);
   } catch {
@@ -432,7 +432,7 @@ function displayStudy({totals,stats,motifs,reviews}, games) {
       const move = (1+Math.floor(item.i/2))+(item.i%2?'… ':'. ')+item.played;
       const button = add('button',game.opponent+' · '+move+' → '+item.best,group);
       button.onclick = async () => {
-        const module = await import('./review.js?v=6');
+        const module = await import('./review.js?v=7');
         const snapshot = await reviewCache.read();
         snapshot[game.id] = reviews[game.id];
         await module.openGame(game,{read:async()=>snapshot, write:reviewCache.write},item.i);
@@ -441,3 +441,8 @@ function displayStudy({totals,stats,motifs,reviews}, games) {
   }
   add('p','Bilan initial fixe. Une prise sans reprise indique qu’aucune reprise immédiate sur la même case n’est légale. Un avantage dissipé passe de +2 pions ou plus à +0,50 ou moins. Les mats en un sont recensés même si la position reste gagnante.');
 }
+
+find('#freeBoard').onclick = async () => {
+  const {freeBoard} = await import('./review.js?v=7');
+  freeBoard();
+};

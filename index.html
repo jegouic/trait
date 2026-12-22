@@ -3,8 +3,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Trait</title>
-<link rel="stylesheet" href="style.css?v=6">
-<script defer src="app.js?v=6"></script>
+<link rel="stylesheet" href="style.css?v=7">
+<script defer src="app.js?v=7"></script>
 <header><nav><strong><span>♞</span> <b id="brand"></b></strong>
 <a href="#bilan">Vue d’ensemble</a><a href="#parties">Mes parties</a>
 <span id="user"></span></nav></header>
@@ -36,7 +36,7 @@
 <button>Ouvrir mon carnet</button>
 </form><p id="notice" role="status"></p></section>
 <button id="lock" hidden>Verrouiller et oublier cet appareil</button>
-<section id="updates" hidden><button id="refresh">Actualiser mes parties</button><span id="feedback" role="status"></span></section>
+<section id="updates" hidden><button id="refresh">Actualiser mes parties</button><button id="freeBoard">Échiquier libre</button><span id="feedback" role="status"></span></section>
 <div id="reader" hidden><label class="picker">Ouvrir un PGN Lichess<input type="file" accept=".pgn" hidden></label> <span>Lecture sur cet appareil uniquement</span></div>
 <section id="stats"></section>
 <section id="openings"></section>
@@ -58,9 +58,25 @@
 <div class="studyTop"><h2 id="duel"></h2><button id="leave">Fermer ×</button></div>
 <div class="studyGrid">
 <div>
+<button id="explore">Explorer cette position</button>
 <div id="board" aria-label="Échiquier"></div>
 <div class="steps"><button id="first" aria-label="Début">|←</button><button id="back" aria-label="Précédent">←</button><output id="ply"></output><button id="next" aria-label="Suivant">→</button><button id="last" aria-label="Fin">→|</button></div>
 </div>
+<section id="live" hidden>
+<small>Stockfish 17.1 Lite · en direct</small>
+<h2 id="turn"></h2>
+<div class="evaluation"><b id="score"></b><span id="depth"></span></div>
+<div class="balance"><div id="balance"></div></div>
+<p>Avantage blanc si positif, noir si négatif.</p>
+<div id="promotion" hidden>Promotion
+<button value="q">Dame</button><button value="r">Tour</button><button value="b">Fou</button><button value="n">Cavalier</button>
+</div>
+<button id="playBest" disabled>Calcul en cours…</button>
+<p id="variation"></p>
+<div class="controls"><button id="undo">Annuler</button><button id="redo">Rétablir</button><button id="resetLine">Revenir au départ</button><button id="flip">Retourner</button></div>
+<p id="line"></p>
+<p id="help" role="status"></p>
+</section>
 <div class="report">
 <small>Stockfish 17.1 Lite · profondeur 10</small>
 <p id="progress" role="status"></p>

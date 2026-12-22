@@ -113,3 +113,27 @@ summary{cursor:pointer}
 #study{max-width:96vw;scrollbar-width:thin}
 #bookNote{background:#e2e8de;padding:10px 12px;border-radius:6px;color:var(--green)}
 @media(max-width:480px){#study{padding:10px}#board{width:calc(100% - 24px)}}
+#freeBoard,#explore,#playBest{background:var(--green);color:white;text-decoration:none;padding:0 16px}
+#freeBoard{background:var(--light);color:var(--green);border:1px solid var(--green)}
+#explore{margin:0 auto 12px}
+#study.exploring .report,#study.exploring .steps{display:none}
+.exploring #board{touch-action:none;user-select:none;cursor:pointer}
+#board .selected{box-shadow:inset 0 0 0 4px #995126;background:#e6c876}
+#board .target::after{content:'';position:absolute;inset:33%;border-radius:50%;background:#213e33aa}
+#board .target:has(img)::after{inset:3%;border:3px solid #995126;background:transparent}
+#board .target[data-file]::after{content:attr(data-file);background:none;inset:auto;top:calc(100% + 4px);border:0}
+#board .target[data-file]{box-shadow:inset 0 0 0 4px #995126}
+#live small{color:var(--muted)}
+#live h2{margin:8px 0;font-size:23px}
+#live p{font-size:13px;color:var(--muted);line-height:1.55;margin:9px 0 14px}
+.evaluation,.controls{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap}
+#score{font:600 24px var(--title)}
+.balance{height:12px;background:var(--ink);border:1px solid var(--ink);border-radius:8px;overflow:hidden;margin-top:8px}
+#balance{height:100%;background:#fff;transition:width .18s}
+#live button:disabled{opacity:.55;cursor:default}
+.controls button,#promotion button{border:1px solid var(--line);text-decoration:none;margin:0;padding:6px;flex:auto}
+#promotion{display:flex;gap:4px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
+#live #line{max-height:80px;overflow:auto;color:var(--ink);font-weight:550}
+#variation{min-height:2em}
+@media(max-width:720px){#live{padding-top:2px}.exploring .studyGrid{gap:4px}#live h2{font-size:19px;margin:4px 0}#live p{margin:6px 0}}
+@media(max-width:720px){#study.exploring{height:94dvh}}
