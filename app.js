@@ -27,7 +27,20 @@ function cadence(value) {
     blitz:'Blitz', bullet:'Bullet', ultraBullet:'UltraBullet'})[value] || '—';
 }
 
+let pageIndex=0, refreshRows=()=>{};
+async function openReview(game,button) {
+  button.disabled=true;
+  try {
+    const module=await import('./review.js?v=20');
+    await module.openGame(game,game.pgn?null:reviewCache);
+  } catch {
+    button.textContent='Réessayer';
+  } finally { button.disabled=false; }
+}
+
 function render({user, updated, games}) {
+  traitUI.showWorkspace(blitz);
+  traitUI.render(games,reviewed,openReview);
   const selection = find('[name=opening]');
   const previous = selection.value;
   selection.length = 1;
@@ -58,14 +71,30 @@ function render({user, updated, games}) {
   }
   selection.value = openings.has(previous) ? previous : '';
   const form = find('#parties form');
+  const pageSize=20;
+  const normalize=text=>text.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
   function filter() {
     const f = Object.fromEntries(new FormData(form));
+    const query=normalize(f.query.trim());
     const body = find('#parties tbody');
     body.replaceChildren();
-    for (const game of games) {
-      const day = game.date?.slice(0,10);
-      if (['side','result','opening'].some(k => f[k] && f[k] !== game[k]) ||
-          (f.from && (!day || day < f.from)) || (f.to && (!day || day > f.to))) continue;
+    const active=['side','result','opening','from','to','engine'].filter(k=>f[k]).length;
+    find('#filtersButton').textContent=active?'Filtres ('+active+')':'Filtres';
+    const rows=games.filter(game=>{
+      const day=game.date?.slice(0,10);
+      if (['side','result','opening'].some(k=>f[k] && f[k]!==game[k]) ||
+         (f.from && (!day || day<f.from)) || (f.to && (!day || day>f.to))) return false;
+      if(f.engine && reviewed.has(game.id)!==(f.engine==='yes')) return false;
+      return !query || normalize(game.opponent+' '+(game.opening||'')).includes(query);
+    });
+    const pages=Math.ceil(rows.length/pageSize);
+    pageIndex=Math.max(0,Math.min(pageIndex,pages-1));
+    find('#pages').hidden=pages<2;
+    find('#pageNo').textContent=(pageIndex+1)+' / '+pages;
+    find('#prevPage').disabled=pageIndex===0;
+    find('#nextPage').disabled=pageIndex>=pages-1;
+    for(const game of rows.slice(pageIndex*pageSize,(pageIndex+1)*pageSize)) {
+      const day=game.date?.slice(0,10);
       const row = body.insertRow();
       const review = document.createElement('button');
       review.textContent = game.moves?.length || game.pgn ? 'Analyser' : 'Coups indisponibles';
@@ -73,14 +102,9 @@ function render({user, updated, games}) {
       if (!game.pgn && reviewed.has(game.id)) review.textContent = 'Revoir';
       review.dataset.game = game.id;
       review.className = 'review';
-      review.onclick = async () => {
-        review.disabled = true;
-        try {
-          const module = await import('./review.js?v=19');
-          await module.openGame(game, game.pgn ? null : reviewCache);
-        } catch { review.textContent = 'Réessayer'; }
-        finally { review.disabled = false; }
-      };
+      review.onclick=()=>openReview(game,review);
+      review.setAttribute('aria-label',review.textContent+' · '+game.opponent);
+      row.dataset.result=game.result;
       row.insertCell().append(review);
       const fields = [day?.split('-').reverse().join('/'),
         game.opponent + (game.rating ? ' · ' + game.rating : ''),
@@ -91,17 +115,29 @@ function render({user, updated, games}) {
       if (/^[a-zA-Z0-9]{8}$/.test(game.id)) {
         const link = document.createElement('a');
         link.href = 'https://lichess.org/' + game.id;
-        link.textContent = 'Voir ↗';
+        link.textContent = 'Lichess';
+        link.setAttribute('aria-label','Voir la partie contre '+game.opponent+' sur Lichess');
         cell.append(link);
       }
     }
-    find('#count').textContent = body.rows.length + ' / ' + games.length;
+    find('#count').textContent = rows.length===games.length?games.length:rows.length+' / '+games.length;
     find('#message').textContent = !games.length ?
-      'Aucune partie importée. Lancez « python trait.py sync » ou importez un fichier PGN depuis le terminal.' :
+      'Aucune partie chargée. Vérifie la synchronisation dans les réglages.' :
       body.rows.length ? '' : 'Aucune partie ne correspond aux filtres.';
   }
-  form.oninput = filter;
-  form.onreset = () => setTimeout(filter);
+  const restart=()=>{pageIndex=0;filter();};
+  form.onsubmit=event=>event.preventDefault();
+  form.oninput=restart;
+  form.onreset=()=>setTimeout(restart);
+  function turnPage(step) {
+    pageIndex+=step;
+    filter();
+    find('#parties').scrollIntoView();
+    find('#parties tbody button')?.focus({preventScroll:true});
+  }
+  find('#prevPage').onclick=()=>turnPage(-1);
+  find('#nextPage').onclick=()=>turnPage(1);
+  refreshRows=filter;
   filter();
 }
 
@@ -173,12 +209,12 @@ async function refreshBook(games) {
   currentGames = games;
   const revision = ++generation;
   try {
-    const module = await import('./repertoire.js?v=19');
+    const module = await import('./repertoire.js?v=20');
     const reviews = await reviewCache.read();
-    const {progress}=await import('./progression.js?v=19');
+    const {progress}=await import('./progression.js?v=20');
     if(revision===generation) progress(games,reviews,blitz,coach);
-    const {displayTactics} = await import('./tactics.js?v=19');
-    const {displayBrilliance}=await import('./brilliance.js?v=19');
+    const {displayTactics} = await import('./tactics.js?v=20');
+    const {displayBrilliance}=await import('./brilliance.js?v=20');
     if (revision===generation) displayBrilliance(games,reviews,reviewCache);
     if (revision===generation) displayTactics(games,reviews,reviewCache);
     if (revision===generation) module.displayRepertoire(games,openingBook,reviews,reviewCache);
@@ -229,7 +265,7 @@ async function personalReader() {
       delete carnet.book;
       find('#speeds').hidden=false;
       find('#speeds a[href="?mode='+speed+'"]').setAttribute('aria-current','page');
-      find('h1').textContent=blitz?'Mes blitz':'Mes rapides';
+
       const originalGames=carnet.games;
       const originalReviews=carnet.study?.reviews||{};
       if(blitz) { carnet.games=[]; carnet.updated=null; }
@@ -238,7 +274,7 @@ async function personalReader() {
       const base = study?.reviews || {};
       async function loadReviews(name,base) {
           try {
-            const {archive}=await import('./history.js?v=19');
+            const {archive}=await import('./history.js?v=20');
             const bytes = await archive(name).catch(()=>null) || Uint8Array.from(atob(localStorage.getItem(name)), c => c.charCodeAt(0));
             const clear = await crypto.subtle.decrypt({name:'AES-GCM',iv:bytes.slice(0,12)}, key, bytes.slice(12));
             const all = {...base, ...JSON.parse(new TextDecoder().decode(clear))};
@@ -257,9 +293,8 @@ async function personalReader() {
           await saveCache(key, changes, analysisName);
           refreshBook(currentGames);
           for (const id of Object.keys(data)) reviewed.add(id);
-          for (const button of document.querySelectorAll('.review')) {
-            if (reviewed.has(button.dataset.game)) button.textContent = 'Revoir';
-          }
+          refreshRows();
+          traitUI.coverage();
         }
       };
       for (const id of Object.keys(await reviewCache.read())) reviewed.add(id);
@@ -268,7 +303,7 @@ async function personalReader() {
       const otherName=blitz?'trait.stockfish.v1':'trait.stockfish.blitz.v1';
       const otherReviews=await loadReviews(otherName,blitz?originalReviews:{});
       try {
-        const {createCoach}=await import('./coach.js?v=19');
+        const {createCoach}=await import('./coach.js?v=20');
         coach=createCoach(blitz,reviewCache);
       } catch {
         find('#coach').hidden=false;
@@ -286,8 +321,9 @@ async function personalReader() {
       localReader();
       find('#message').textContent = '';
       const library=await startSync(carnet,key,originalGames,otherReviews);
-      import('./practice.js?v=19').then(module=>module.setupPractice(originalReviews,key,saveCache,raw,coach,blitz,library))
-        .catch(()=>{ find('#training').hidden=false; find('#training').textContent='Exercices indisponibles. Recharge la page.'; });
+      import('./practice.js?v=20').then(module=>module.setupPractice(originalReviews,key,saveCache,raw,coach,blitz,library))
+        .catch(()=>{ find('#training').hidden=false; find('#practice').disabled=true; find('#dueStats').textContent='Exercices indisponibles. Recharge la page.'; })
+        .finally(()=>{ find('#training').dataset.loaded='yes'; });
 
     } catch (error) {
       if (saved && error.name === 'OperationError') forget();
@@ -337,7 +373,7 @@ async function saveCache(key, data, name = cacheName) {
   buffer.set(iv);
   buffer.set(new Uint8Array(encrypted),12);
   if(name.startsWith('trait.history.') || name===analysisName) {
-    const {archive}=await import('./history.js?v=19');
+    const {archive}=await import('./history.js?v=20');
     return archive(name,buffer);
   }
   let binary = '';
@@ -350,7 +386,7 @@ async function saveCache(key, data, name = cacheName) {
 async function startSync(carnet,key,originalGames,otherReviews) {
   const button = find('#refresh'), feedback = find('#feedback');
   const input = find('#reader input');
-  const {collect,monthsAgo,iso,archive,day,sharedGames}=await import('./history.js?v=19');
+  const {collect,monthsAgo,iso,archive,day,sharedGames}=await import('./history.js?v=20');
   const games=new Map(originalGames.map(g=>[g.id,{...g,mode:'rapid'}]));
   const name='trait.history.v2.'+carnet.user;
   let cursor,checkpoint,stored=true,writing=Promise.resolve();
@@ -367,7 +403,7 @@ async function startSync(carnet,key,originalGames,otherReviews) {
     coach?.other(sorted.filter(g=>g.mode!==speed),otherReviews);
     render(carnet);
     if(!carnet.games.length) find('#message').textContent='Aucune partie chargée pour cette cadence.';
-    import('./progression.js?v=19').then(m=>m.batch(carnet.games.filter(g=>g.moves?.length),reviewCache));
+    import('./progression.js?v=20').then(m=>m.batch(carnet.games.filter(g=>g.moves?.length),reviewCache));
     refreshBook(carnet.games);
   }
   let initial=true,remoteUpdate=false;
@@ -552,7 +588,7 @@ function displayStudy({totals,stats,motifs,reviews}, games) {
       const move = (1+Math.floor(item.i/2))+(item.i%2?'… ':'. ')+item.played;
       const button = add('button',game.opponent+' · '+move+' → '+item.best,group);
       button.onclick = async () => {
-        const module = await import('./review.js?v=19');
+        const module = await import('./review.js?v=20');
         const snapshot = await reviewCache.read();
         snapshot[game.id] = reviews[game.id];
         await module.openGame(game,{read:async()=>snapshot, write:reviewCache.write.bind(reviewCache)},item.i);
@@ -563,6 +599,6 @@ function displayStudy({totals,stats,motifs,reviews}, games) {
 }
 
 find('#freeBoard').onclick = async () => {
-  const {freeBoard} = await import('./review.js?v=19');
+  const {freeBoard} = await import('./review.js?v=20');
   freeBoard();
 };

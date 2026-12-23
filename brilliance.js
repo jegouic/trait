@@ -65,14 +65,16 @@ export function displayBrilliance(games,reviews,cache) {
       const move=document.createElement('b');
       move.textContent=(Math.floor(row.ply/2)+1)+(row.ply%2?'… ':'. ')+row.played+' !!';
       const who=document.createElement('span');
-      who.textContent=game.opponent+' · '+(game.side==='white'?'Blancs':'Noirs')+' ↗';
+      who.textContent=game.opponent+' · '+(game.side==='white'?'Blancs':'Noirs')+' →';
       button.append(move,who);
       button.onclick=async()=>{
-        const {openGame}=await import('./review.js?v=19');
+        const {openGame}=await import('./review.js?v=20');
         await openGame(game,cache,row.ply);
       };
       list.append(button);
     }
   }
   box.hidden=!list.childElementCount;
+  document.querySelector('#bestMoves').hidden=box.hidden;
+  document.querySelector('#bestMoves summary span').textContent=list.childElementCount;
 }

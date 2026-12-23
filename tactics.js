@@ -192,9 +192,9 @@ export function displayTactics(games,reviews,cache) {
         const label=Math.floor(item.ply/2)+1+(item.ply%2?'… ':'. ')+item.played;
         add(button,'b',label+' · '+game.opponent);
         add(button,'span',item.title+' · '+(item.defend?'Défense':'Attaque')+
-          (item.depth===10?' · Local':'')+' ↗');
+          (item.depth===10?' · Local':'')+' →');
         button.onclick=async()=>{
-          const {openGame}=await import('./review.js?v=19');
+          const {openGame}=await import('./review.js?v=20');
           await openGame(game,cache,item.ply);
         };
       }

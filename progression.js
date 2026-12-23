@@ -1,5 +1,5 @@
-import {monthsAgo,periods,iso,day} from './history.js?v=19';
-import {findings,engine,scanGame} from './review.js?v=19';
+import {monthsAgo,periods,iso,day} from './history.js?v=20';
+import {findings,engine,scanGame} from './review.js?v=20';
 
 export function metrics(games,reviews) {
   let errors=0,blunders=0,total=0;
@@ -112,12 +112,12 @@ export function batch(games,cache) {
     try {
       session=engine();
       await session.ready();
-      for(const [i,g] of games.entries()) {
+      const reviews=await cache.read();
+      const remaining=games.filter(g=>reviews[g.id]?.scores?.length!==g.moves.length+1);
+      for(const [i,g] of remaining.entries()) {
         if(!session) break;
-        const reviews=await cache.read();
-        if(reviews[g.id]?.scores?.length===g.moves.length+1) continue;
         const result=await scanGame(g,session,(ply,n)=>{
-          label.textContent='Partie '+(i+1)+' / '+games.length+' · Position '+(ply+1)+' / '+(n+1);
+          label.textContent='Partie '+(i+1)+' / '+remaining.length+' · Position '+(ply+1)+' / '+(n+1);
         });
         if(!session) break;
         await cache.write({[g.id]:result});

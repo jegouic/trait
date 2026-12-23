@@ -9,23 +9,38 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" href="icons/trait-192.png">
 <link rel="apple-touch-icon" href="icons/trait-180.png">
-<script defer src="install.js?v=19"></script>
-<link rel="stylesheet" href="style.css?v=19">
-<script defer src="app.js?v=19"></script>
-<header><nav><strong><span>♞</span> <b id="brand"></b></strong>
-<a href="#bilan">Vue d’ensemble</a><a href="#parties">Mes parties</a>
-<span id="user"></span></nav></header>
-<main id="bilan">
-<aside id="installBar" hidden>
+<script defer src="install.js?v=20"></script>
+<link rel="stylesheet" href="style.css?v=20">
+<script defer src="app.js?v=20"></script>
+<script defer src="interface.js?v=20"></script>
+<header class="mast"><div class="topline"><a id="homeLink" href="#accueil"><img width="34" height="34" alt="" src="icons/trait-192.png"><b id="brand">Trait</b></a>
+<nav id="tabs" aria-label="Navigation principale" hidden><a href="#accueil"><svg viewBox="0 0 24 24" class="symbol" aria-hidden="true"><path d="M3 10 12 3 21 10V21H15V14H9V21H3Z"/></svg><span>Accueil</span></a><a href="#parties"><svg viewBox="0 0 24 24" class="symbol" aria-hidden="true"><path d="M5 3h14v18H5zM9 8h6M9 12h6M9 16h3"/></svg><span>Parties</span></a><a href="#exercices"><svg viewBox="0 0 24 24" class="symbol" aria-hidden="true"><path d="M12 3a9 9 0 1 0 9 9M12 7a5 5 0 1 0 5 5M12 12l6-6h3l1-4-4 1v3"/></svg><span>Exercices</span></a><a href="#ouvertures"><svg viewBox="0 0 24 24" class="symbol" aria-hidden="true"><path d="M12 6Q8 3 2 5v15q5-2 10 1 5-3 10-1V5q-5-2-10 1v15"/></svg><span>Ouvertures</span></a><a href="#bilan"><svg viewBox="0 0 24 24" class="symbol" aria-hidden="true"><path d="M3 3v18h18M7 16v-4m6 4V5m6 11V9"/></svg><span>Bilan</span></a></nav>
+<div id="speeds" hidden><a href="?mode=rapid">Rapides</a><a href="?mode=blitz">Blitz</a></div>
+
+<a id="settingsLink" href="#reglages" aria-label="Réglages et synchronisation" title="Réglages et synchronisation" hidden><svg viewBox="0 0 24 24" class="symbol" aria-hidden="true"><path d="M10 2h4l.7 2.5 2 .9 2.4-1.1 2.5 3.8-1.9 1.8v4.2l1.9 1.8-2.5 3.8-2.4-1.1-2 .9L14 22h-4l-.7-2.5-2-.9-2.4 1.1-2.5-3.8 1.9-1.8V9.9L2.4 8.1l2.5-3.8 2.4 1.1 2-.9ZM15.5 12a3.5 3.5 0 1 1-7 0 3.5 3.5 0 1 1 7 0"/></svg></a>
+</div></header>
+<main>
+<div id="entry"><section id="gate" hidden>
+<h2>Mon carnet</h2>
+<form id="unlock" method="dialog">
+<label>Code personnel<input id="code" type="password" autocomplete="current-password" required></label>
+<label class="remember"><input id="remember" type="checkbox"> Mémoriser sur cet appareil personnel</label>
+<button>Ouvrir mon carnet</button>
+</form><p id="notice" role="status"></p></section><aside id="installBar" hidden>
 <div><img src="icons/trait-192.png" alt="" width="34" height="34">
 <span id="installState" role="status">Trait sur cet appareil</span>
 <button type="button" id="installApp" aria-controls="installHelp" aria-expanded="false">Installer Trait</button></div>
 <p id="installHelp" hidden></p>
 </aside>
+</div>
+<div id="workspace" hidden>
+<a id="running" href="#batch" hidden></a>
+<div data-view="accueil" class="homeGrid" hidden>
 <section class="hero">
-<small>Journal d’échecs</small>
-<h1>Vue d’ensemble</h1>
-<div id="sync"></div>
+<div class="welcome"><small id="focusLabel">Entraînement</small>
+<h1 id="focusTitle">À toi de jouer</h1>
+<p id="focusInfo"></p>
+<div class="quick"><button id="primary" hidden></button><button id="freeBoard"><svg viewBox="0 0 24 24" class="symbol" aria-hidden="true"><path d="M3 3H21V21H3ZM3 12H21M12 3V21M4 4H11V11H4ZM13 13H20V20H13Z"/></svg> Échiquier libre</button></div></div>
 <svg aria-hidden="true" viewBox="0 0 360 180">
 <defs>
 <pattern id="grid" width="56" height="56" patternUnits="userSpaceOnUse" patternTransform="skewX(-38) scale(1 .5)"><path fill="#839888" d="M0 0h28v28H0zM28 28h28v28H28z"/></pattern>
@@ -41,18 +56,70 @@
 <path fill="none" stroke="#bcc7ad" d="M235 144q23 6 48 0m-38-62q0-11 11-13m-4 44-6 22"/>
 </g></svg>
 </section>
-<section id="gate" hidden>
-<h2>Mon carnet</h2>
-<form id="unlock" method="dialog">
-<label>Code personnel<input id="code" type="password" autocomplete="current-password" required></label>
-<label class="remember"><input id="remember" type="checkbox"> Mémoriser sur cet appareil personnel</label>
-<button>Ouvrir mon carnet</button>
-</form><p id="notice" role="status"></p></section>
-<button id="lock" hidden>Verrouiller et oublier cet appareil</button>
-<div id="speeds" hidden><a href="?mode=rapid">Rapides</a><a href="?mode=blitz">Blitz</a></div>
-<section id="updates" hidden><button id="refresh">Actualiser mes parties</button><button id="freeBoard">Échiquier libre</button><button id="rebuild">Réimporter les 6 mois</button><div><div id="feedback" role="status"></div><div id="sharedStatus" role="status"></div></div></section>
-<div id="reader" hidden><label class="picker">Ouvrir un PGN Lichess<input type="file" accept=".pgn" hidden></label> <span>Lecture sur cet appareil uniquement</span></div>
-<section id="stats"></section>
+<a href="#bilan" class="snapshot tile">
+<div class="tileHead"><small id="ratingLabel">Classement</small><span aria-hidden="true">→</span></div>
+<div class="ratingLine"><b id="homeRating">—</b><span id="homeDelta"></span></div>
+<svg id="mini" aria-hidden="true" viewBox="0 0 300 60" preserveAspectRatio="none"><path fill="#dbe6db"/><polyline fill="none" stroke="#416954" stroke-width="2.5" stroke-linejoin="round" vector-effect="non-scaling-stroke"/></svg>
+<div id="homeScore"></div></a>
+<section class="tile latest"><div class="tileHead"><h2>Dernières parties</h2><a href="#parties">Tout voir →</a></div><div id="recentGames"></div></section>
+<section class="tile priorities"><div class="tileHead"><h2>Cette semaine</h2><a href="#week">Mon plan →</a></div><div id="tasks"></div></section>
+</div>
+<div data-view="parties" hidden>
+<div class="pageHead"><h1>Mes parties <span id="count"></span></h1><a href="#reglages">Import et synchro →</a></div>
+<details id="analysisTools"><summary>Analyse en série <span id="batchCount"></span></summary>
+<section id="batch" hidden><button>Analyser les parties restantes</button> <span role="status">Stockfish · profondeur 10</span><p>Garde cet onglet ouvert. Chaque partie terminée est enregistrée sur cet appareil. Tu peux reprendre plus tard.</p></section></details>
+<details class="fold" id="bestMoves" hidden><summary>Mes coups brillants <span></span></summary><section id="highlights" hidden>
+<small>Stockfish · Profondeurs 17 et 21</small>
+
+<div></div>
+<details><summary>Pourquoi deux points d’exclamation ?</summary>
+<p>Trait recherche les coups non forcés qui offrent la pièce déplacée avec un risque matériel immédiat d’au moins deux pions, même après une reprise sur la même case. Aux deux profondeurs, ton coup doit arriver premier, dépasser le deuxième d’au moins 0,50 pion et garder une évaluation positive ou égale, y compris si l’adversaire accepte. Le deuxième choix ne doit pas dépasser +1,50.</p>
+<p>Ce critère propre à Trait privilégie les sacrifices. Il ne couvre pas tous les beaux coups. Les évaluations sont données de ton point de vue.</p></details>
+</section></details>
+<section id="parties">
+
+<form>
+<div class="searchline"><input type="search" name="query" placeholder="Adversaire ou ouverture" aria-label="Rechercher un adversaire ou une ouverture">
+<button id="filtersButton" type="button" aria-controls="filters" aria-expanded="false">Filtres</button></div>
+<div id="filters" hidden>
+<label>Couleur<select name="side"><option value="">Toutes</option><option value="white">Blancs</option><option value="black">Noirs</option></select></label>
+<label>Résultat<select name="result"><option value="">Tous</option><option>Victoire</option><option>Nulle</option><option>Défaite</option></select></label>
+<label>Ouverture<select name="opening"><option value="">Toutes</option></select></label>
+<label>Du<input name="from" type="date"></label><label>Au<input name="to" type="date"></label>
+<label>Stockfish<select name="engine"><option value="">Toutes</option><option value="yes">Analysées</option><option value="no">À analyser</option></select></label>
+<button type="reset">Réinitialiser</button></div>
+</form>
+<div class="scroll"><table><thead><tr><th>Étude</th><th>Date</th><th>Adversaire</th><th>Couleur</th><th>Résultat</th><th>Ouverture</th><th>Cadence</th><th>Lichess</th></tr></thead><tbody></tbody></table></div>
+<div id="message" role="status"></div>
+<div id="pages" hidden><button type="button" id="prevPage">← Précédent</button><span id="pageNo" aria-live="polite"></span><button type="button" id="nextPage">Suivant →</button></div></section>
+</div>
+<div data-view="exercices" hidden>
+<h1>Exercices</h1>
+<section id="training" hidden>
+<div><small>Révision espacée · FSRS</small><h2>Problèmes à l’aveugle</h2>
+<p id="drillStats"></p><p id="dueStats" role="status"></p>
+<details id="fsrsHelp"><summary>Comment fonctionne la révision ?</summary>
+<p>Les positions dues passent avant les nouvelles. FSRS vise 90 % de mémorisation. Une réussite donne « Bien », une autre réponse ou une solution révélée donne « À revoir ». Ajuste la note après le coup si besoin. Reprendre tes difficultés avant la date prévue compte aussi comme une révision.</p>
+<p>La progression est chiffrée sur cet appareil et, si tu actives la synchronisation, sur Supabase. Les anciennes tentatives sont reprises à partir du dernier résultat connu par position.</p>
+<a href="fsrs/ts-fsrs-LICENSE.txt">ts-fsrs</a> · <a href="fsrs/srs-kit-LICENSE.txt">srs-kit</a></details></div>
+<div><button id="practice">Commencer une série de 5</button>
+<button id="retryDrills" hidden>Reprendre mes difficultés</button></div>
+</section>
+<a class="empty" id="rapidDeck" href="?mode=rapid#exercices" hidden>Ouvrir mes révisions des rapides →</a>
+<section id="week" hidden>
+<small class="weekLabel"></small>
+<h2>Mes priorités de la semaine</h2>
+<div class="planGrid"></div>
+<p class="basis"></p>
+</section>
+<section id="tactics" hidden></section>
+<p class="empty" id="noTactics" hidden>Pas encore de motif détecté. <a href="#batch">Analyser les parties</a></p>
+</div>
+<div data-view="ouvertures" hidden>
+<p id="noOpenings" class="empty" hidden>Aucune partie dans cette cadence. <a href="#reglages">Vérifier la synchronisation</a></p><section id="repertoire" hidden></section><section id="openings"></section>
+</div>
+<div data-view="bilan" hidden>
+<h1>Bilan</h1>
 <section id="trajectory" hidden>
 <div class="periodHead"><h2>Ma progression</h2>
 <select id="window" aria-label="Période de progression">
@@ -82,17 +149,17 @@
 </div>
 <div class="coachBody"></div>
 </section>
-<section id="week" hidden>
-<small class="weekLabel"></small>
-<h2>Mes priorités de la semaine</h2>
-<div class="planGrid"></div>
-<p class="basis"></p>
+<p class="empty" id="noReport" hidden>Aucune partie dans cette cadence. <a href="#reglages">Vérifier la synchronisation</a></p>
+<details id="allStats" class="fold"><summary>Statistiques des six derniers mois</summary><section id="stats"></section></details>
+<details id="initialStudy" class="fold"><summary>Erreurs récurrentes · 120 rapides initiales</summary><section id="trends" hidden></section></details>
+</div>
+<div data-view="reglages" hidden>
+<div class="pageHead"><h1>Réglages</h1><button id="returnView">← Retour</button></div>
+<div class="settingsGrid">
+<section class="tile"><small id="user"></small><h2>Mes parties</h2>
+<p id="sync"></p><section id="updates" hidden><button id="refresh">Actualiser mes parties</button><button id="rebuild">Réimporter les 6 mois</button><div><div id="feedback" role="status"></div><div id="sharedStatus" role="status"></div></div></section><div id="reader" hidden><label class="picker">Ouvrir un PGN Lichess<input type="file" accept=".pgn" hidden></label> <span>Lecture sur cet appareil uniquement</span></div>
 </section>
-<section id="batch" hidden><button>Analyser les parties restantes</button> <span role="status">Stockfish · profondeur 10</span><p>Garde cet onglet ouvert. Chaque partie terminée est enregistrée sur cet appareil. Tu peux reprendre plus tard.</p></section>
-<section id="openings"></section>
-<section id="training" hidden>
-<div><small>Entraînement · FSRS 6</small><h2>Problèmes à l’aveugle</h2>
-<p id="drillStats"></p><p id="dueStats" role="status"></p>
+<section class="tile"><small>Supabase</small><h2>Mes appareils</h2>
 <p id="syncStatus" role="status">Progression locale</p>
 <details id="cloud" hidden><summary>Synchroniser mes parties et mes révisions</summary>
 <p>Trait sauvegarde tes résultats après chaque réponse et récupère tes révisions au déverrouillage. Les positions dues restent à jouer.</p>
@@ -101,36 +168,12 @@
 <textarea id="sqlText" readonly hidden aria-label="Script SQL"></textarea></div>
 <button id="connectCloud">Synchroniser maintenant</button>
 <button id="disconnectCloud">Désactiver sur cet appareil</button></details>
-<details id="fsrsHelp"><summary>Comment fonctionne la révision ?</summary>
-<p>Les positions dues passent avant les nouvelles. FSRS vise 90 % de mémorisation. Une réussite donne « Bien », une autre réponse ou une solution révélée donne « À revoir ». Ajuste la note après le coup si besoin. Reprendre tes difficultés avant la date prévue compte aussi comme une révision.</p>
-<p>La progression est chiffrée sur cet appareil et, si tu actives la synchronisation, sur Supabase. Les anciennes tentatives sont reprises à partir du dernier résultat connu par position.</p>
-<a href="fsrs/ts-fsrs-LICENSE.txt">ts-fsrs</a> · <a href="fsrs/srs-kit-LICENSE.txt">srs-kit</a></details></div>
-<div><button id="practice">Commencer une série de 5</button>
-<button id="retryDrills" hidden>Reprendre mes difficultés</button></div>
-</section>
-<section id="highlights" hidden>
-<small>Stockfish · Profondeurs 17 et 21</small>
-<h2>Mes coups brillants</h2>
-<div></div>
-<details><summary>Pourquoi deux points d’exclamation ?</summary>
-<p>Trait recherche les coups non forcés qui offrent la pièce déplacée avec un risque matériel immédiat d’au moins deux pions, même après une reprise sur la même case. Aux deux profondeurs, ton coup doit arriver premier, dépasser le deuxième d’au moins 0,50 pion et garder une évaluation positive ou égale, y compris si l’adversaire accepte. Le deuxième choix ne doit pas dépasser +1,50.</p>
-<p>Ce critère propre à Trait privilégie les sacrifices. Il ne couvre pas tous les beaux coups. Les évaluations sont données de ton point de vue.</p></details>
-</section>
-<section id="tactics" hidden></section>
-<section id="repertoire" hidden></section>
-<section id="trends" hidden></section>
-<section id="parties">
-<h2>Mes parties <span id="count"></span></h2>
-<form>
-<label>Couleur<select name="side"><option value="">Toutes</option><option value="white">Blancs</option><option value="black">Noirs</option></select></label>
-<label>Résultat<select name="result"><option value="">Tous</option><option>Victoire</option><option>Nulle</option><option>Défaite</option></select></label>
-<label>Ouverture<select name="opening"><option value="">Toutes</option></select></label>
-<label>Du<input name="from" type="date"></label><label>Au<input name="to" type="date"></label>
-<button type="reset">Réinitialiser</button>
-</form>
-<div class="scroll"><table><thead><tr><th>Étude</th><th>Date</th><th>Adversaire</th><th>Couleur</th><th>Résultat</th><th>Ouverture</th><th>Cadence</th><th>Lichess</th></tr></thead><tbody></tbody></table></div>
-<div id="message" role="status"></div>
-</section></main>
+
+</section></div>
+<div id="installSlot"></div>
+<button id="lock" hidden>Verrouiller et oublier cet appareil</button>
+
+</div></div></main>
 <dialog id="study" aria-labelledby="duel">
 <div class="studyTop"><h2 id="duel"></h2><button id="leave">Fermer ×</button></div>
 <div class="studyGrid">
