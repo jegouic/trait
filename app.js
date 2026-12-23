@@ -76,7 +76,7 @@ function render({user, updated, games}) {
       review.onclick = async () => {
         review.disabled = true;
         try {
-          const module = await import('./review.js?v=16');
+          const module = await import('./review.js?v=17');
           await module.openGame(game, game.pgn ? null : reviewCache);
         } catch { review.textContent = 'Réessayer'; }
         finally { review.disabled = false; }
@@ -168,17 +168,17 @@ function localReader() {
   };
 }
 
-let reviewCache, currentGames, openingBook, generation=0;
+let coach, reviewCache, currentGames, openingBook, generation=0;
 async function refreshBook(games) {
   currentGames = games;
   const revision = ++generation;
   try {
-    const module = await import('./repertoire.js?v=16');
+    const module = await import('./repertoire.js?v=17');
     const reviews = await reviewCache.read();
-    const {progress}=await import('./progression.js?v=16');
-    if(revision===generation) progress(games,reviews,blitz);
-    const {displayTactics} = await import('./tactics.js?v=16');
-    const {displayBrilliance}=await import('./brilliance.js?v=16');
+    const {progress}=await import('./progression.js?v=17');
+    if(revision===generation) progress(games,reviews,blitz,coach);
+    const {displayTactics} = await import('./tactics.js?v=17');
+    const {displayBrilliance}=await import('./brilliance.js?v=17');
     if (revision===generation) displayBrilliance(games,reviews,reviewCache);
     if (revision===generation) displayTactics(games,reviews,reviewCache);
     if (revision===generation) module.displayRepertoire(games,openingBook,reviews,reviewCache);
@@ -230,15 +230,16 @@ async function personalReader() {
       find('#speeds').hidden=false;
       find('#speeds a[href="?mode='+speed+'"]').setAttribute('aria-current','page');
       find('h1').textContent=blitz?'Mes blitz':'Mes rapides';
+      const originalGames=carnet.games;
+      const originalReviews=carnet.study?.reviews||{};
       if(blitz) { carnet.games=[]; carnet.updated=null; }
       const study = blitz ? null : carnet.study;
       delete carnet.study;
       const base = study?.reviews || {};
-      reviewCache = {
-        async read() {
+      async function loadReviews(name,base) {
           try {
-            const {archive}=await import('./history.js?v=16');
-            const bytes = await archive(analysisName).catch(()=>null) || Uint8Array.from(atob(localStorage.getItem(analysisName)), c => c.charCodeAt(0));
+            const {archive}=await import('./history.js?v=17');
+            const bytes = await archive(name).catch(()=>null) || Uint8Array.from(atob(localStorage.getItem(name)), c => c.charCodeAt(0));
             const clear = await crypto.subtle.decrypt({name:'AES-GCM',iv:bytes.slice(0,12)}, key, bytes.slice(12));
             const all = {...base, ...JSON.parse(new TextDecoder().decode(clear))};
             for (const [id,row] of Object.entries(base)) {
@@ -247,7 +248,9 @@ async function personalReader() {
             }
             return all;
           } catch { return {...base}; }
-        },
+      }
+      reviewCache = {
+        read:()=>loadReviews(analysisName,base),
         async write(data) {
           data={...await this.read(),...data};
           const changes = Object.fromEntries(Object.entries(data).filter(([id,row]) => base[id] !== row));
@@ -261,11 +264,18 @@ async function personalReader() {
       };
       for (const id of Object.keys(await reviewCache.read())) reviewed.add(id);
       render(carnet);
-      if (study) {
-        displayStudy(study, carnet.games);
-        import('./practice.js?v=16').then(module=>module.setupPractice(base,key,saveCache,raw))
-          .catch(()=>{ find('#training').hidden=false; find('#training').textContent='Exercices indisponibles. Recharge la page.'; });
+      if (study) displayStudy(study, carnet.games);
+      const otherName=blitz?'trait.stockfish.v1':'trait.stockfish.blitz.v1';
+      const otherReviews=await loadReviews(otherName,blitz?originalReviews:{});
+      try {
+        const {createCoach}=await import('./coach.js?v=17');
+        coach=createCoach(blitz,reviewCache);
+      } catch {
+        find('#coach').hidden=false;
+        find('#coach').textContent='Bilan indisponible. Recharge la page.';
       }
+      import('./practice.js?v=17').then(module=>module.setupPractice(originalReviews,key,saveCache,raw,coach,blitz))
+        .catch(()=>{ find('#training').hidden=false; find('#training').textContent='Exercices indisponibles. Recharge la page.'; });
       find('#sync').textContent = 'Carnet personnel · Export du 22 décembre 2026';
       if (!saved && find('#remember').checked) {
         try { localStorage.setItem(memory,btoa(String.fromCharCode(...raw))); }
@@ -277,7 +287,7 @@ async function personalReader() {
       find('#lock').hidden = false;
       localReader();
       find('#message').textContent = '';
-      startSync(carnet, key);
+      startSync(carnet,key,originalGames,otherReviews);
     } catch (error) {
       if (saved && error.name === 'OperationError') forget();
       notice.textContent = error.name === 'OperationError' ?
@@ -326,7 +336,7 @@ async function saveCache(key, data, name = cacheName) {
   buffer.set(iv);
   buffer.set(new Uint8Array(encrypted),12);
   if(name.startsWith('trait.history.') || name===analysisName) {
-    const {archive}=await import('./history.js?v=16');
+    const {archive}=await import('./history.js?v=17');
     return archive(name,buffer);
   }
   let binary = '';
@@ -336,11 +346,11 @@ async function saveCache(key, data, name = cacheName) {
   localStorage.setItem(name, btoa(binary));
 }
 
-async function startSync(carnet, key) {
+async function startSync(carnet,key,originalGames,otherReviews) {
   const button = find('#refresh'), feedback = find('#feedback');
   const input = find('#reader input');
-  const {collect,monthsAgo,iso,archive,day}=await import('./history.js?v=16');
-  const games=new Map(carnet.games.map(g=>[g.id,{...g,mode:speed}]));
+  const {collect,monthsAgo,iso,archive,day}=await import('./history.js?v=17');
+  const games=new Map(originalGames.map(g=>[g.id,{...g,mode:'rapid'}]));
   const name='trait.history.v2.'+carnet.user;
   let cursor,stored=true;
   const floor=()=>monthsAgo(Date.parse(iso(Date.now())),6);
@@ -350,10 +360,12 @@ async function startSync(carnet, key) {
     return (rows.length-fast)+' rapides · '+fast+' blitz';
   };
   function show() {
-    carnet.games=visible().filter(g=>g.mode===speed).sort((a,b)=>Date.parse(b.date)-Date.parse(a.date));
+    const sorted=visible().sort((a,b)=>Date.parse(b.date)-Date.parse(a.date));
+    carnet.games=sorted.filter(g=>g.mode===speed);
+    coach?.other(sorted.filter(g=>g.mode!==speed),otherReviews);
     render(carnet);
     if(!carnet.games.length) find('#message').textContent='Aucune partie chargée pour cette cadence.';
-    import('./progression.js?v=16').then(m=>m.batch(carnet.games.filter(g=>g.moves?.length),reviewCache));
+    import('./progression.js?v=17').then(m=>m.batch(carnet.games.filter(g=>g.moves?.length),reviewCache));
     refreshBook(carnet.games);
   }
   async function restore() {
@@ -493,7 +505,7 @@ function displayStudy({totals,stats,motifs,reviews}, games) {
       const move = (1+Math.floor(item.i/2))+(item.i%2?'… ':'. ')+item.played;
       const button = add('button',game.opponent+' · '+move+' → '+item.best,group);
       button.onclick = async () => {
-        const module = await import('./review.js?v=16');
+        const module = await import('./review.js?v=17');
         const snapshot = await reviewCache.read();
         snapshot[game.id] = reviews[game.id];
         await module.openGame(game,{read:async()=>snapshot, write:reviewCache.write.bind(reviewCache)},item.i);
@@ -504,6 +516,6 @@ function displayStudy({totals,stats,motifs,reviews}, games) {
 }
 
 find('#freeBoard').onclick = async () => {
-  const {freeBoard} = await import('./review.js?v=16');
+  const {freeBoard} = await import('./review.js?v=17');
   freeBoard();
 };

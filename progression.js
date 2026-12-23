@@ -1,5 +1,5 @@
-import {monthsAgo,periods,iso,day} from './history.js?v=16';
-import {findings,engine,scanGame} from './review.js?v=16';
+import {monthsAgo,periods,iso,day} from './history.js?v=17';
+import {findings,engine,scanGame} from './review.js?v=17';
 
 export function metrics(games,reviews) {
   let errors=0,blunders=0,total=0;
@@ -19,10 +19,13 @@ export function metrics(games,reviews) {
   return [games.length?(points*100/games.length).toLocaleString('fr-FR',{maximumFractionDigits:1})+' %':'—',avg(errors),avg(blunders),total+'/'+games.length];
 }
 
-export function progress(games,reviews,blitz) {
+export function progress(games,reviews,blitz,coach) {
   const panel=document.querySelector('#trajectory');
   panel.hidden=!games.length;
-  if(!games.length) return;
+  if(!games.length) {
+    coach?.update({games,reviews,result:null});
+    return;
+  }
   const q=s=>panel.querySelector(s),choice=q('#window'),from=q('#startPeriod'),to=q('#endPeriod');
   const today=Date.parse(iso(Date.now()));
   for(const field of [from,to]) {
@@ -35,6 +38,7 @@ export function progress(games,reviews,blitz) {
   function draw() {
     q('.dates').hidden=choice.value!=='custom';
     const result=periods(games,choice.value,from.value,to.value);
+    coach?.update({games,reviews,result,mode:choice.value,from:from.value,to:to.value});
     const list=q('.measures');
     list.replaceChildren();
     q('.plot').hidden=true;

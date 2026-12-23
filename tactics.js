@@ -120,10 +120,12 @@ export function classify(id,ply,move,pair,depth) {
     before:before.cp,after:after.cp};
 }
 
+export const theme=item=>/mat/i.test(item.title) ? 'Mats' : item.title;
+
 export function rank(items) {
   const groups = new Map();
   for (const item of items) {
-    const title = /mat/i.test(item.title) ? 'Mats' : item.title;
+    const title = theme(item);
     if (!groups.has(title)) groups.set(title,{title,items:[],games:new Map()});
     const group=groups.get(title);
     group.items.push(item);
@@ -137,7 +139,7 @@ export function rank(items) {
   return [...groups.values()].sort((a,b)=>b.weight-a.weight || b.games.size-a.games.size);
 }
 
-const drills={
+export const drills={
   'Mats':'Avant chaque échec, vérifie les cases de fuite, les captures et les interpositions. Fais le même contrôle pour ton roi.',
   'Pièce sans défense':'Après ton coup candidat, cherche toutes les prises adverses. Pour chaque pièce attaquée, identifie une reprise légale.',
   'Fourchette':'Cherche une case depuis laquelle une pièce attaque deux cibles. Commence par les échecs de cavalier des deux camps.',
@@ -192,7 +194,7 @@ export function displayTactics(games,reviews,cache) {
         add(button,'span',item.title+' · '+(item.defend?'Défense':'Attaque')+
           (item.depth===10?' · Local':'')+' ↗');
         button.onclick=async()=>{
-          const {openGame}=await import('./review.js?v=16');
+          const {openGame}=await import('./review.js?v=17');
           await openGame(game,cache,item.ply);
         };
       }

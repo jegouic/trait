@@ -228,3 +228,42 @@ summary{cursor:pointer}
 .series i{position:absolute;transform:translate(-50%,-50%);width:12px;height:12px;border:2px solid white;border-radius:50%;background:#af5d30;pointer-events:none}
 #trajectory .scrub{height:20px;accent-color:var(--green);padding:0;cursor:pointer;margin:8px 0}
 @media(max-width:680px){.measures{grid-template-columns:repeat(2,1fr)}#trajectory select{width:100%}#trajectory .periodHead{gap:8px}#trajectory input[type=date]{padding:4px;font-size:12px;min-width:0}}
+#coach,#week{padding:clamp(16px,3vw,30px);margin:18px 0;border-radius:15px;line-height:1.55}
+#coach{background:var(--light);border:1px solid var(--line);color:var(--muted)}
+#coach h2,#week h2{color:var(--ink);font:600 26px var(--title);margin:0}
+#coach .scope,#coach p,#week p{font-size:13px}
+.coachTabs,.actions{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.coachTabs{margin:18px 0 14px}
+#coach button,#week button{margin:0;padding:7px 8px;height:auto;font-weight:600}
+#coach .coachTabs button{border:1px solid var(--line);text-decoration:none;padding:9px 13px;border-radius:20px}
+#coach .coachTabs button[aria-pressed=true]{color:var(--light);background:var(--green);border-color:var(--green)}
+#coach .fact{display:flex;gap:10px;justify-content:space-between;align-items:center;padding:13px 0;border-top:1px solid var(--line)}
+#coach b{color:var(--ink);font-size:15px}
+.fact p{margin:3px 0 0}
+.fact .actions{justify-content:flex-end}
+.fact span{font-size:12px;border-radius:6px;padding:4px 8px;font-weight:600}
+.neutral{background:var(--paper)}
+.better{color:#205438;background:#deefdf}
+.worse{color:#853921;background:#fae6d9}
+#coach .footnote{border-top:1px solid var(--line);padding-top:12px;margin:0;font-size:12px}
+#coach td,#coach th{white-space:normal;padding:11px 6px}
+#week{background:#e2e8de;border:1px solid #cbd6c7}
+#week h2{margin:4px 0 18px}
+#week small{color:var(--green)}
+.planGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(260px,100%),1fr));gap:12px}
+.task{background:var(--light);border-radius:11px;padding:18px;display:flex;flex-direction:column;overflow-wrap:anywhere}
+#week .task small{letter-spacing:.4px;text-transform:none;font-size:12px}
+.task h3{margin:12px 0 0;font:600 19px var(--title)}
+.task .actions{margin-top:auto}
+#week .task button:first-child{background:var(--green);color:var(--light);text-decoration:none;padding:10px}
+#week .basis{color:#435748;margin:14px 0 0}
+@media(max-width:680px){
+#coach .fact{align-items:flex-start;flex-direction:column}
+.fact .actions{justify-content:flex-start}
+.coachTabs{display:grid;grid-template-columns:1fr 1fr}
+#coach .coachTabs button{padding:9px 3px;font-size:12px}
+#coach th{font-size:10px}
+}
+#coach .insight{display:flex;flex-wrap:wrap;gap:12px 24px;padding:14px 16px;border-radius:10px;background:#edf1e8;margin:14px 0;color:var(--green);font-size:13px}
+#coach .insight>div{flex:1 1 270px}
+#coach .insight b{font-size:12px;letter-spacing:.6px;text-transform:uppercase}

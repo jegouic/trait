@@ -1,6 +1,6 @@
-import {merge,replay,setupCloud} from './sync.js?v=16';
+import {merge,replay,setupCloud} from './sync.js?v=17';
 import {Chess} from './engine/chess.js';
-import {blindBoard,draw,french} from './review.js?v=16';
+import {blindBoard,draw,french} from './review.js?v=17';
 
 const el=id=>document.getElementById(id);
 import {fsrs,createEmptyCard,Rating} from './fsrs/fsrs.js';
@@ -76,7 +76,7 @@ export function matches(move,item) {
   return !!move && (move.lan===item.solution[0] || move.san.endsWith('#'));
 }
 
-export async function setupPractice(reviews,key,save,raw) {
+export async function setupPractice(reviews,key,save,raw,coach,blitz=false) {
   const deck=makeDeck(reviews);
   if (!deck.length) return;
   let log={base:{},events:{}}, notify=()=>{}, history={}, writing=Promise.resolve(), writable=true, timer;
@@ -118,6 +118,11 @@ export async function setupPractice(reviews,key,save,raw) {
     el('practice').textContent=total ? (due.length?'Réviser':'Commencer')+' · '+total+(total===1?' position':' positions') : 'À jour';
     el('retryDrills').hidden=!retry;
     el('retryDrills').textContent='Reprendre mes difficultés ('+retry+')';
+    coach?.practice({deck,log,play(cards) {
+      // Priorité aux cartes difficiles, puis aux échéances les plus proches.
+      const order=c=>history[c.id]?.retry?-1:history[c.id]?Date.parse(history[c.id].card.due):0;
+      start(cards.slice().sort((a,b)=>order(a)-order(b)).slice(0,3),record);
+    }});
     if (next) timer=setTimeout(update,Math.min(2147483647,next-now+100));
   }
   function record(id,correct) {
@@ -149,7 +154,7 @@ export async function setupPractice(reviews,key,save,raw) {
     }
     choose(correct?Rating.Good:Rating.Again);
   }
-  el('training').hidden=false;
+  el('training').hidden=blitz;
   if(writable && raw) {
     notify=setupCloud(raw,key,()=>log,remote=>{
       const merged=merge(remote,log);

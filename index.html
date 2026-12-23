@@ -3,8 +3,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Trait</title>
-<link rel="stylesheet" href="style.css?v=16">
-<script defer src="app.js?v=16"></script>
+<link rel="stylesheet" href="style.css?v=17">
+<script defer src="app.js?v=17"></script>
 <header><nav><strong><span>♞</span> <b id="brand"></b></strong>
 <a href="#bilan">Vue d’ensemble</a><a href="#parties">Mes parties</a>
 <span id="user"></span></nav></header>
@@ -60,6 +60,20 @@
 <output></output>
 </div>
 <details><summary>Comment lire ces chiffres ?</summary><p>Les résultats incluent les amicales. Le classement suit les parties classées renseignées. Les moyennes portent uniquement sur les parties analysées par Stockfish. Une erreur coûte entre 10 et 20 points de chances de gain, une gaffe au moins 20. Les dates sont en UTC. La comparaison porte sur les jours ou les parties qui précèdent la sélection, dans la limite des six mois importés.</p></details>
+</section>
+<section id="coach" hidden>
+<div class="periodHead"><h2>Mon bilan</h2><span class="scope"></span></div>
+<div class="coachTabs" role="group" aria-label="Vue du bilan">
+<button data-tab="motifs">Motifs tactiques</button><button data-tab="fsrs">Après révision</button>
+<button data-tab="openings">Ouvertures</button><button data-tab="speeds">Rapides et blitz</button>
+</div>
+<div class="coachBody"></div>
+</section>
+<section id="week" hidden>
+<small class="weekLabel"></small>
+<h2>Mes priorités de la semaine</h2>
+<div class="planGrid"></div>
+<p class="basis"></p>
 </section>
 <section id="batch" hidden><button>Analyser les parties restantes</button> <span role="status">Stockfish · profondeur 10</span><p>Garde cet onglet ouvert. Chaque partie terminée est enregistrée sur cet appareil. Tu peux reprendre plus tard.</p></section>
 <section id="openings"></section>
