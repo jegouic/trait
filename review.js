@@ -1,4 +1,5 @@
-import {classify,explain} from './tactics.js?v=9';
+import {inspect,describe} from './brilliance.js?v=10';
+import {classify,explain} from './tactics.js?v=10';
 import {Chess} from './engine/chess.js';
 
 const el = id => document.getElementById(id);
@@ -40,15 +41,21 @@ function engine() {
   function request(command, end) {
     return new Promise((resolve,reject) => {
       let evaluation;
+      const lines=[];
       const timer = setTimeout(() => cancel(),60000);
       cancel = () => { clearTimeout(timer); reject(Error('Moteur interrompu')); };
       worker.onerror = cancel;
       worker.onmessage = ({data}) => {
         const match = data.match(/score (cp|mate) (-?\d+)/);
         if (match) evaluation = {type:match[1], value:Number(match[2]),pv:data.split(" pv ")[1]?.trim().split(/\s+/).slice(0,8)};
+        if (match && evaluation.pv?.length) {
+          const index=Number(data.match(/multipv (\d+)/)?.[1]||1)-1;
+          const cp=evaluation.type==='mate' ? Math.sign(evaluation.value)*(10000-Math.abs(evaluation.value)) : evaluation.value;
+          lines[index]={cp,best:evaluation.pv[0],pv:evaluation.pv};
+        }
         if (data.startsWith(end)) {
           clearTimeout(timer);
-          resolve({evaluation, best:data.split(' ')[1]});
+          resolve({evaluation,lines, best:data.split(' ')[1]});
         }
       };
       worker.postMessage(command);
@@ -59,6 +66,18 @@ function engine() {
     async ready() {
       await request('uci','uciok');
       await request('isready','readyok');
+    },
+    async compare(history,depth) {
+      worker.postMessage('setoption name MultiPV value 2');
+      worker.postMessage('position startpos moves '+history.join(' '));
+      const {lines}=await request('go depth '+depth,'bestmove');
+      return lines;
+    },
+    async accept(history,captures,depth) {
+      worker.postMessage('setoption name MultiPV value 1');
+      worker.postMessage('position startpos moves '+history.join(' '));
+      const {lines}=await request('go depth '+depth+' searchmoves '+captures.join(' '),'bestmove');
+      return lines[0];
     },
     async search(history, sign) {
       worker.postMessage('position startpos moves ' + history.join(' '));
@@ -103,6 +122,7 @@ export async function openGame(game, cache, target, note) {
   const id = game.id;
   const previous = Object.hasOwn(saved,id) ? saved[id] : null;
   let tactics=previous?.tactics || [];
+  let brilliant=previous?.brilliant || [];
   if (previous?.line === moves.map(m => m.lan).join(' ')) scores = previous.scores;
   el('duel').textContent = 'Contre ' + game.opponent + (side==='w' ? ' · Blancs' : ' · Noirs');
   el('errors').replaceChildren();
@@ -133,7 +153,17 @@ export async function openGame(game, cache, target, note) {
       (scores[ply+1] ? ' → ' + score(scores[ply+1]) : '');
     const item = tactics.find(x=>x.ply===ply);
     explain(item,fens[ply]);
-    el('advice').hidden = !!item;
+    const highlight=brilliant.find(x=>x.ply===ply);
+    el('replay').textContent=highlight?'Rejouer le sacrifice':'Rejouer la tactique';
+    if (highlight) {
+      const idea=describe(highlight,fens[ply]);
+      el('reason').hidden=false;
+      el('motif').textContent=label(ply)+' !! · Coup brillant';
+      el('comparison').textContent='Profondeur 21 · '+idea.comparison;
+      el('why').textContent=idea.why;
+      el('sequence').textContent='Si la pièce est prise · '+idea.sequence;
+    }
+    el('advice').hidden = !!item || !!highlight;
     if (!item && played?.color===side && current && scores[ply+1] && current.best!==played.lan &&
         chance(current.cp)-chance(scores[ply+1].cp)>=10) {
       detail += '\nAucun motif tactique confirmé pour ce coup.';
@@ -150,6 +180,14 @@ export async function openGame(game, cache, target, note) {
     }).join(' · ');
     el('run').textContent = 'Relancer l’analyse';
     el('errors').replaceChildren();
+    for (const {ply:i} of brilliant) {
+      const button=document.createElement('button');
+      button.value=i;
+      button.className='brilliant';
+      button.textContent=label(i)+' !! · Coup brillant';
+      button.onclick=()=>go(i);
+      el('errors').append(button);
+    }
     for (const x of issues) {
       const button = document.createElement('button');
       button.value = x.i;
@@ -158,7 +196,7 @@ export async function openGame(game, cache, target, note) {
       button.onclick = () => go(x.i);
       el('errors').append(button);
     }
-    saved[id] = {tactics,line:moves.map(m=>m.lan).join(' '), scores,
+    saved[id] = {brilliant,tactics,line:moves.map(m=>m.lan).join(' '), scores,
       phases:[...new Set(issues.filter(x=>x.loss>=10).map(x=>x.phase))]};
     const counts = new Map();
     for (const entry of Object.values(saved)) {
@@ -176,7 +214,8 @@ export async function openGame(game, cache, target, note) {
   }
   let live;
   el('replay').onclick = () => {
-    const item = tactics.find(x=>x.ply===ply);
+    const highlight=brilliant.find(x=>x.ply===ply);
+    const item=highlight?describe(highlight,fens[ply]):tactics.find(x=>x.ply===ply);
     if (!item || live) return;
     if (active) el('run').click();
     live = explore(moves.slice(0,ply).map(m=>m.lan),side==='b',false,item);
@@ -228,6 +267,17 @@ export async function openGame(game, cache, target, note) {
         el('bar').value = i+1;
         el('progress').textContent = 'Position ' + (i+1) + ' sur ' + fens.length;
         if (ply===i || ply===i-1) go(ply);
+      }
+      if (!brilliant.length) {
+        const hits=[];
+        el('progress').textContent='Vérification des sacrifices…';
+        for (const [i,move] of moves.entries()) {
+          if (move.color!==side) continue;
+          const hit=await inspect(session,moves.slice(0,i).map(m=>m.lan),move,i);
+          if (active!==session) return;
+          if (hit) hits.push(hit);
+        }
+        brilliant=hits;
       }
       stop();
       if (!tactics.some(t=>t.depth===17)) {

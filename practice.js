@@ -1,5 +1,5 @@
 import {Chess} from './engine/chess.js';
-import {blindBoard,draw,french} from './review.js?v=9';
+import {blindBoard,draw,french} from './review.js?v=10';
 
 const el=id=>document.getElementById(id);
 const storage='trait.practice.v1';

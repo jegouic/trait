@@ -172,3 +172,10 @@ summary{cursor:pointer}
 #advance{width:100%;margin-top:14px}
 #storageNotice{font-size:12px}
 @media(max-width:720px){#study.practicing{height:94dvh}.practicing .studyGrid{gap:4px}#drill .controls button{font-size:12px}}
+#highlights{margin:22px 0;padding:clamp(16px,3vw,32px);border:1px solid var(--line);border-radius:14px;background:var(--light);line-height:1.55}
+#highlights h2{margin:8px 0 16px}
+#highlights small,#highlights details{color:var(--muted)}
+#highlights div{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,235px),1fr));gap:12px;margin-bottom:16px}
+#highlights button{display:flex;flex-direction:column;align-items:flex-start;height:auto;margin:0;padding:16px;gap:6px;background:#dce9df;text-decoration:none}
+#highlights b{font:600 22px var(--title)}
+#highlights button:hover,#errors .brilliant{background:#c9e2d4}

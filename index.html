@@ -3,8 +3,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Trait</title>
-<link rel="stylesheet" href="style.css?v=9">
-<script defer src="app.js?v=9"></script>
+<link rel="stylesheet" href="style.css?v=10">
+<script defer src="app.js?v=10"></script>
 <header><nav><strong><span>♞</span> <b id="brand"></b></strong>
 <a href="#bilan">Vue d’ensemble</a><a href="#parties">Mes parties</a>
 <span id="user"></span></nav></header>
@@ -45,6 +45,14 @@
 <p id="drillStats"></p></div>
 <div><button id="practice">Commencer une série de 5</button>
 <button id="retryDrills" hidden>Reprendre mes difficultés</button></div>
+</section>
+<section id="highlights" hidden>
+<small>Stockfish · Profondeurs 17 et 21</small>
+<h2>Mes coups brillants</h2>
+<div></div>
+<details><summary>Pourquoi deux points d’exclamation ?</summary>
+<p>Trait recherche les coups non forcés qui offrent la pièce déplacée avec un risque matériel immédiat d’au moins deux pions, même après une reprise sur la même case. Aux deux profondeurs, ton coup doit arriver premier, dépasser le deuxième d’au moins 0,50 pion et garder une évaluation positive ou égale, y compris si l’adversaire accepte. Le deuxième choix ne doit pas dépasser +1,50.</p>
+<p>Ce critère propre à Trait privilégie les sacrifices. Il ne couvre pas tous les beaux coups. Les évaluations sont données de ton point de vue.</p></details>
 </section>
 <section id="tactics" hidden></section>
 <section id="repertoire" hidden></section>
