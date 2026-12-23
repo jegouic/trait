@@ -66,7 +66,10 @@ export async function sync(config,key,token,get,apply) {
       credentials:'omit',redirect:'error',referrerPolicy:'no-referrer',signal:AbortSignal.timeout(15000),
       body:JSON.stringify({p_token:token,p_version,p_payload})
     });
-    if(!res.ok) throw Error('RPC');
+    if(!res.ok) {
+      const body=await res.json().catch(()=>null);
+      throw Object.assign(Error('RPC'),{http:res.status,code:body?.code});
+    }
     return res.json();
   }
   let remote=await rpc();
@@ -108,15 +111,30 @@ export function setupCloud(raw,key,get,apply) {
   async function run() {
     if(busy) { pending=true; return; }
     busy=true;
+    el('connectCloud').disabled=el('disconnectCloud').disabled=true;
+    el('connectCloud').textContent='Synchronisation…';
     try {
       if(!enabled()) return;
       status('Synchronisation…');
       await sync(config,key,await tokenFor(raw,config.url),get,apply);
-      status('Révisions synchronisées à '+new Date().toLocaleTimeString('fr-FR'));
-    } catch {
-      status('Synchronisation en attente. Vérifie la connexion, la configuration et le script SQL.');
+      el('sqlSetup').hidden=true;
+      const log=get();
+      const count=new Set([...Object.keys(log.base),...Object.values(log.events).map(e=>String(e.id))]).size;
+      status('✓ Supabase · '+count+' position'+(count===1?' synchronisée':'s synchronisées')+' à '+new Date().toLocaleTimeString('fr-FR'));
+    } catch (error) {
+      const missing=error.code==='PGRST202';
+      el('sqlSetup').hidden=!missing;
+      const reason=missing ? 'Fonction de synchronisation absente. Ouvre les instructions ci-dessous.' :
+        error.http ? 'Supabase a refusé la requête (HTTP '+error.http+').' :
+        error.name==='TimeoutError' ? 'Supabase ne répond pas à temps.' :
+        error.name==='OperationError' ? 'Impossible de déchiffrer les révisions.' :
+        error.message==='Conflict' ? 'Modifications simultanées. Réessaie.' :
+        'Connexion ou lecture impossible. Vérifie le réseau et réessaie.';
+      status('Synchronisation en attente · '+reason);
     } finally {
       busy=false;
+      el('connectCloud').disabled=el('disconnectCloud').disabled=false;
+      el('connectCloud').textContent='Synchroniser maintenant';
       if(pending) { pending=false; schedule(); }
     }
   }
