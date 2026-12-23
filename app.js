@@ -73,7 +73,7 @@ function render({user, updated, games}) {
       review.onclick = async () => {
         review.disabled = true;
         try {
-          const module = await import('./review.js?v=7');
+          const module = await import('./review.js?v=8');
           await module.openGame(game, game.pgn ? null : reviewCache);
         } catch { review.textContent = 'Réessayer'; }
         finally { review.disabled = false; }
@@ -149,6 +149,7 @@ function localReader() {
       generation++;
       find('#repertoire').hidden = true;
       find('#trends').hidden = true;
+      find('#tactics').hidden = true;
       render(data);
       find('#sync').textContent = 'Fichier local · À rouvrir après actualisation';
     } catch {
@@ -164,8 +165,10 @@ async function refreshBook(games) {
   currentGames = games;
   const revision = ++generation;
   try {
-    const module = await import('./repertoire.js?v=7');
+    const module = await import('./repertoire.js?v=8');
     const reviews = await reviewCache.read();
+    const {displayTactics} = await import('./tactics.js?v=8');
+    if (revision===generation) displayTactics(games,reviews,reviewCache);
     if (revision===generation) module.displayRepertoire(games,openingBook,reviews,reviewCache);
   } catch {
     const panel = find('#repertoire');
@@ -220,7 +223,11 @@ async function personalReader() {
           try {
             const bytes = Uint8Array.from(atob(localStorage.getItem('trait.stockfish.v1')), c => c.charCodeAt(0));
             const clear = await crypto.subtle.decrypt({name:'AES-GCM',iv:bytes.slice(0,12)}, key, bytes.slice(12));
-            return {...base, ...JSON.parse(new TextDecoder().decode(clear))};
+            const all = {...base, ...JSON.parse(new TextDecoder().decode(clear))};
+            for (const [id,row] of Object.entries(base)) {
+              if (row.tactics && all[id]!==row) all[id].tactics = row.tactics;
+            }
+            return all;
           } catch { return {...base}; }
         },
         async write(data) {
@@ -432,7 +439,7 @@ function displayStudy({totals,stats,motifs,reviews}, games) {
       const move = (1+Math.floor(item.i/2))+(item.i%2?'… ':'. ')+item.played;
       const button = add('button',game.opponent+' · '+move+' → '+item.best,group);
       button.onclick = async () => {
-        const module = await import('./review.js?v=7');
+        const module = await import('./review.js?v=8');
         const snapshot = await reviewCache.read();
         snapshot[game.id] = reviews[game.id];
         await module.openGame(game,{read:async()=>snapshot, write:reviewCache.write},item.i);
@@ -443,6 +450,6 @@ function displayStudy({totals,stats,motifs,reviews}, games) {
 }
 
 find('#freeBoard').onclick = async () => {
-  const {freeBoard} = await import('./review.js?v=7');
+  const {freeBoard} = await import('./review.js?v=8');
   freeBoard();
 };

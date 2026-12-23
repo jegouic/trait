@@ -1,3 +1,4 @@
+import {classify,explain} from './tactics.js?v=8';
 import {Chess} from './engine/chess.js';
 
 const el = id => document.getElementById(id);
@@ -44,7 +45,7 @@ function engine() {
       worker.onerror = cancel;
       worker.onmessage = ({data}) => {
         const match = data.match(/score (cp|mate) (-?\d+)/);
-        if (match) evaluation = {type:match[1], value:Number(match[2])};
+        if (match) evaluation = {type:match[1], value:Number(match[2]),pv:data.split(" pv ")[1]?.trim().split(/\s+/).slice(0,8)};
         if (data.startsWith(end)) {
           clearTimeout(timer);
           resolve({evaluation, best:data.split(' ')[1]});
@@ -64,7 +65,7 @@ function engine() {
       const {evaluation, best} = await request('go depth 10','bestmove');
       if (!evaluation) throw Error('Évaluation absente');
       const mate = evaluation.type==='mate' ? evaluation.value*sign : 0;
-      return {best, mate, cp:mate ? Math.sign(mate)*1000 : evaluation.value*sign};
+      return {best, mate, pv:evaluation.pv?.[0]===best ? evaluation.pv : [best], cp:mate ? Math.sign(mate)*1000 : evaluation.value*sign};
     }
   };
 }
@@ -101,6 +102,7 @@ export async function openGame(game, cache, target, note) {
   const saved = cache ? await cache.read() : {};
   const id = game.id;
   const previous = Object.hasOwn(saved,id) ? saved[id] : null;
+  let tactics=previous?.tactics || [];
   if (previous?.line === moves.map(m => m.lan).join(' ')) scores = previous.scores;
   el('duel').textContent = 'Contre ' + game.opponent + (side==='w' ? ' · Blancs' : ' · Noirs');
   el('errors').replaceChildren();
@@ -129,6 +131,13 @@ export async function openGame(game, cache, target, note) {
     }
     if (current) detail += '\nÉvaluation pour toi · ' + score(current) +
       (scores[ply+1] ? ' → ' + score(scores[ply+1]) : '');
+    const item = tactics.find(x=>x.ply===ply);
+    explain(item,fens[ply]);
+    el('advice').hidden = !!item;
+    if (!item && played?.color===side && current && scores[ply+1] && current.best!==played.lan &&
+        chance(current.cp)-chance(scores[ply+1].cp)>=10) {
+      detail += '\nAucun motif tactique confirmé pour ce coup.';
+    }
     el('advice').textContent = detail;
     for (const b of el('errors').children) b.classList.toggle('active',Number(b.value)===ply);
   }
@@ -144,11 +153,12 @@ export async function openGame(game, cache, target, note) {
     for (const x of issues) {
       const button = document.createElement('button');
       button.value = x.i;
-      button.textContent = label(x.i) + ' · ' + x.label + ' · −' + Math.round(x.loss) + ' pts';
+      const theme=tactics.find(t=>t.ply===x.i)?.title;
+      button.textContent = label(x.i)+' · '+x.label+' · −'+Math.round(x.loss)+' pts'+(theme?' · '+theme:'');
       button.onclick = () => go(x.i);
       el('errors').append(button);
     }
-    saved[id] = {line:moves.map(m=>m.lan).join(' '), scores,
+    saved[id] = {tactics,line:moves.map(m=>m.lan).join(' '), scores,
       phases:[...new Set(issues.filter(x=>x.loss>=10).map(x=>x.phase))]};
     const counts = new Map();
     for (const entry of Object.values(saved)) {
@@ -165,6 +175,12 @@ export async function openGame(game, cache, target, note) {
     active = null;
   }
   let live;
+  el('replay').onclick = () => {
+    const item = tactics.find(x=>x.ply===ply);
+    if (!item || live) return;
+    if (active) el('run').click();
+    live = explore(moves.slice(0,ply).map(m=>m.lan),side==='b',false,item);
+  };
   el('explore').onclick = () => {
     if (live) {
       live.dispose();
@@ -214,6 +230,15 @@ export async function openGame(game, cache, target, note) {
         if (ply===i || ply===i-1) go(ply);
       }
       stop();
+      if (!tactics.some(t=>t.depth===17)) {
+        tactics = [];
+        for (const [i,move] of moves.entries()) {
+          if (move.color!==side) continue;
+          const item = classify(id,i,move,[scores[i],scores[i+1]],10);
+          if (item) tactics.push(item);
+        }
+      }
+      for (const entry of scores) delete entry.pv;
       report();
       if (cache && !game.pgn) {
         try { await cache.write(saved); }
@@ -270,10 +295,12 @@ function liveEngine(onScore, onFailure) {
   };
 }
 
-function explore(prefix, flipped, free=false) {
+function explore(prefix, flipped, free=false, lesson=null) {
   const dialog = el('study'), board = el('board'), chess = new Chess();
   for (const move of prefix) chess.move(move);
-  const local = [], future = [];
+  const local = [], future = lesson ? lesson.line.map(lan=>({lan})).reverse() : [];
+  el('guide').hidden = !lesson;
+  el('guide').textContent = lesson?.why || '';
   let selected, press, promotion, best, finished, engineFailed = false;
   const events = new AbortController();
   const listen = (element,type,fn) => element.addEventListener(type,fn,{signal:events.signal});
@@ -332,6 +359,12 @@ function explore(prefix, flipped, free=false) {
     paint();
     el('undo').disabled = el('resetLine').disabled = !local.length;
     el('redo').disabled = !future.length;
+    el('redo').textContent = lesson ? 'Coup suivant →' : 'Rétablir';
+    if (lesson) {
+      const expected = lesson.line[local.length];
+      el('guide').textContent = lesson.why + (expected ?
+        ' Suite · '+french(new Chess(chess.fen()).move(expected).san) : ' Fin de la ligne.');
+    }
     el('line').textContent = local.map((m,i)=>{
       const ply = prefix.length+i;
       return (ply%2 ? (i===0?Math.floor(ply/2)+1+'… ':'') : (ply/2+1)+'. ')+french(m.san);
@@ -358,8 +391,14 @@ function explore(prefix, flipped, free=false) {
     else worker.evaluate(prefix.concat(local.map(m=>m.lan)));
   }
   function play(move) {
-    local.push(chess.move(move));
-    future.length = 0;
+    const actual=chess.move(move);
+    local.push(actual);
+    if (lesson && future.at(-1)?.lan===actual.lan) future.pop();
+    else {
+      lesson=null;
+      el('guide').hidden=true;
+      future.length=0;
+    }
     refresh();
   }
   function choose(square) {

@@ -137,3 +137,18 @@ summary{cursor:pointer}
 #variation{min-height:2em}
 @media(max-width:720px){#live{padding-top:2px}.exploring .studyGrid{gap:4px}#live h2{font-size:19px;margin:4px 0}#live p{margin:6px 0}}
 @media(max-width:720px){#study.exploring{height:94dvh}}
+#tactics{margin:22px 0;background:var(--light);padding:clamp(16px,3vw,32px);border:1px solid var(--line);border-radius:14px;line-height:1.55}
+#tactics small,#tactics p{color:var(--muted)}
+#tactics h2{margin:8px 0 16px}
+#tactics details{padding:12px 0;border-top:1px solid var(--line)}
+#tactics select{max-width:320px;margin-bottom:18px}
+#tactics summary{color:var(--green)}
+#tactics summary span{float:right;font-size:13px}
+#tactics button{display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px;width:100%;height:auto;margin:5px 0;text-align:left;background:var(--paper);text-decoration:none}
+#tactics button:hover{background:#e2e8de}
+#reason,#live #guide{background:#e2e8de;color:var(--ink);padding:14px;border-radius:8px;margin:12px 0;line-height:1.5}
+#reason p{margin:7px 0}
+#comparison{font-size:12px;color:var(--muted)}
+#sequence{font-weight:550}
+#replay{background:var(--green);color:white;text-decoration:none}
+#errors button{white-space:normal}
