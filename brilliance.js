@@ -68,7 +68,7 @@ export function displayBrilliance(games,reviews,cache) {
       who.textContent=game.opponent+' · '+(game.side==='white'?'Blancs':'Noirs')+' ↗';
       button.append(move,who);
       button.onclick=async()=>{
-        const {openGame}=await import('./review.js?v=10');
+        const {openGame}=await import('./review.js?v=11');
         await openGame(game,cache,row.ply);
       };
       list.append(button);

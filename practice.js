@@ -1,8 +1,46 @@
 import {Chess} from './engine/chess.js';
-import {blindBoard,draw,french} from './review.js?v=10';
+import {blindBoard,draw,french} from './review.js?v=11';
 
 const el=id=>document.getElementById(id);
-const storage='trait.practice.v1';
+import {fsrs,createEmptyCard,Rating} from './fsrs/fsrs.js';
+
+const storage='trait.practice.fsrs.v1';
+const legacy='trait.practice.v1';
+const scheduler=fsrs({request_retention:0.90,enable_fuzz:false});
+const grades=[[Rating.Again,'À revoir'],[Rating.Hard,'Difficile'],[Rating.Good,'Bien'],[Rating.Easy,'Facile']];
+const when=date=>new Date(date).toLocaleString('fr-FR',{dateStyle:'medium',timeStyle:'short'});
+
+export function schedule(previous,grade,time) {
+  const now=new Date(time);
+  const card=previous?.card ?? createEmptyCard(now);
+  const next=scheduler.next(card,now,grade).card;
+  return {time,grade,retry:grade===Rating.Again,card:next};
+}
+
+export function migrate(history) {
+  return Object.fromEntries(Object.entries(history).map(([id,row])=>[
+    id,row.card ? row : schedule(null,row.retry?Rating.Again:Rating.Good,row.time)
+  ]));
+}
+
+export function queue(deck,history,now=Date.now()) {
+  const fresh=[],due=[],later=[];
+  for (const problem of deck) {
+    const row=history[problem.id];
+    if (!row) fresh.push(problem);
+    else if (new Date(row.card.due).getTime()<=now) due.push(problem);
+    else later.push(problem);
+  }
+  const byDue=(a,b)=>new Date(history[a.id].card.due)-new Date(history[b.id].card.due);
+  return {fresh,due:due.sort(byDue),later:later.sort(byDue)};
+}
+
+function interval(due,time) {
+  const mins=Math.ceil((due-time)/60000);
+  if (mins<60) return mins+' min';
+  if (mins<1440) return Math.round(mins/60)+' h';
+  return Math.round(mins/1440)+' j';
+}
 
 export function makeDeck(reviews) {
   const unique=new Map();
@@ -22,14 +60,15 @@ export function makeDeck(reviews) {
   return [...unique.values()];
 }
 
-export function selectSeries(deck,history,retry=false) {
-  const rows=deck.filter(x=>!retry || history[x.id]?.retry);
-  for (let i=rows.length-1;i>0;i--) {
+export function selectSeries(deck,history,retry=false,now=Date.now()) {
+  if (retry) return deck.filter(x=>history[x.id]?.retry)
+    .sort((a,b)=>history[a.id].time-history[b.id].time).slice(0,5);
+  const {fresh,due}=queue(deck,history,now);
+  for (let i=fresh.length-1;i>0;i--) {
     const j=Math.floor(Math.random()*(i+1));
-    [rows[i],rows[j]]=[rows[j],rows[i]];
+    [fresh[i],fresh[j]]=[fresh[j],fresh[i]];
   }
-  rows.sort((a,b)=>(history[a.id]?.time||0)-(history[b.id]?.time||0));
-  return rows.slice(0,5);
+  return due.concat(fresh).slice(0,5);
 }
 
 export function matches(move,item) {
@@ -39,30 +78,73 @@ export function matches(move,item) {
 export async function setupPractice(reviews,key,save) {
   const deck=makeDeck(reviews);
   if (!deck.length) return;
-  let history={}, writing=Promise.resolve();
+  let history={}, writing=Promise.resolve(), writable=true, timer;
+  function warn(message) {
+    el('storageNotice').textContent=message;
+  }
+  function persist() {
+    if (!writable) return;
+    const snapshot={...history};
+    writing=writing.then(()=>save(key,snapshot,storage)).catch(()=>{
+      warn('Progression conservée uniquement pour cette session.');
+    });
+  }
   try {
-    const data=localStorage.getItem(storage);
+    const current=localStorage.getItem(storage);
+    const data=current ?? localStorage.getItem(legacy);
     if (data) {
       const bytes=Uint8Array.from(atob(data),c=>c.charCodeAt(0));
       const clear=await crypto.subtle.decrypt({name:'AES-GCM',iv:bytes.slice(0,12)},key,bytes.slice(12));
-      history=JSON.parse(new TextDecoder().decode(clear));
+      history=migrate(JSON.parse(new TextDecoder().decode(clear)));
+      if (!current) persist();
     }
-  } catch { el('storageNotice').textContent='Historique local indisponible.'; }
+  } catch {
+    writable=false;
+    warn('Historique illisible. Les résultats restent dans cette session.');
+  }
   function update() {
-    const done=deck.filter(x=>history[x.id]).length;
+    clearTimeout(timer);
+    const now=Date.now();
+    const {fresh,due,later}=queue(deck,history,now);
     const retry=deck.filter(x=>history[x.id]?.retry).length;
-    el('drillStats').textContent=deck.length+' positions issues de tes parties · '+done+' vues · '+retry+' à revoir';
+    const total=Math.min(5,due.length+fresh.length);
+    el('drillStats').textContent=deck.length+' positions · '+(deck.length-fresh.length)+' vues · '+fresh.length+' inédites';
+    const next=later.length ? new Date(history[later[0].id].card.due) : null;
+    el('dueStats').textContent=due.length+' à réviser maintenant'+(next?' · Prochaine échéance le '+when(next):'');
+    el('practice').disabled=!total;
+    el('practice').textContent=total ? (due.length?'Réviser':'Commencer')+' · '+total+(total===1?' position':' positions') : 'À jour';
     el('retryDrills').hidden=!retry;
+    el('retryDrills').textContent='Reprendre mes difficultés ('+retry+')';
+    if (next) timer=setTimeout(update,Math.min(2147483647,next-now+100));
   }
   function record(id,correct) {
-    history[id]={retry:!correct,time:Date.now()};
-    update();
-    writing=writing.then(()=>save(key,history,storage)).catch(()=>{
-      el('storageNotice').textContent='Progression conservée uniquement pour cette session.';
-    });
+    // Une correction de note remplace la tentative, sans compter une deuxième révision.
+    const previous=history[id], time=Date.now();
+    const controls=el('grades').querySelector('div');
+    controls.replaceChildren();
+    function choose(grade) {
+      const row=schedule(previous,grade,time);
+      history[id]=row;
+      for (const button of controls.children) button.setAttribute('aria-pressed',String(+button.value===grade));
+      el('nextDue').textContent='Prochaine révision le '+when(row.card.due);
+      update();
+      persist();
+    }
+    for (const [grade,label] of grades) {
+      const button=document.createElement('button');
+      button.type='button';
+      button.value=grade;
+      const delay=document.createElement('span');
+      delay.textContent=interval(schedule(previous,grade,time).card.due,time);
+      button.append(label,delay);
+      button.onclick=()=>choose(grade);
+      controls.append(button);
+    }
+    choose(correct?Rating.Good:Rating.Again);
   }
   el('training').hidden=false;
   update();
+  document.addEventListener('visibilitychange',()=>{ if (!document.hidden) update(); });
   el('practice').onclick=()=>start(selectSeries(deck,history),record);
   el('retryDrills').onclick=()=>start(selectSeries(deck,history,true),record);
 }

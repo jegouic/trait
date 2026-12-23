@@ -179,3 +179,16 @@ summary{cursor:pointer}
 #highlights button{display:flex;flex-direction:column;align-items:flex-start;height:auto;margin:0;padding:16px;gap:6px;background:#dce9df;text-decoration:none}
 #highlights b{font:600 22px var(--title)}
 #highlights button:hover,#errors .brilliant{background:#c9e2d4}
+#training>div:first-child{flex:1 1 320px;min-width:0}
+#training #dueStats{margin:8px 0;color:#e3ecd9;font-weight:600}
+#fsrsHelp{font-size:12px;line-height:1.55}
+#fsrsHelp p{margin:8px 0}
+#fsrsHelp a{color:inherit}
+#practice:disabled{opacity:.7;cursor:default}
+#grades{border:0;border-top:1px solid var(--line);margin:14px 0 0;padding:8px 0 0;min-width:0}
+#grades legend{padding-right:10px;font-weight:600;font-size:13px}
+#grades div{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}
+#grades button{width:100%;margin:0;padding:7px 0;text-decoration:none;height:auto;border:1px solid var(--line);font-size:12px}
+#grades button span{display:block;font-size:11px;margin-top:3px}
+#drill #nextDue{font-size:12px;margin:6px 0}
+@media(max-width:360px){#grades div{grid-template-columns:1fr 1fr}}
