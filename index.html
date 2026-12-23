@@ -3,8 +3,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Trait</title>
-<link rel="stylesheet" href="style.css?v=12">
-<script defer src="app.js?v=12"></script>
+<link rel="stylesheet" href="style.css?v=13">
+<script defer src="app.js?v=13"></script>
 <header><nav><strong><span>♞</span> <b id="brand"></b></strong>
 <a href="#bilan">Vue d’ensemble</a><a href="#parties">Mes parties</a>
 <span id="user"></span></nav></header>
@@ -45,10 +45,8 @@
 <p id="drillStats"></p><p id="dueStats" role="status"></p>
 <p id="syncStatus" role="status">Progression locale</p>
 <details id="cloud" hidden><summary>Synchroniser mes révisions</summary>
-<p>Renseigne ces deux champs une fois par appareil. Seules tes révisions chiffrées seront envoyées.</p>
-<label>URL du projet<input id="projectUrl" type="url" placeholder="https://….supabase.co"></label>
-<label>Clé publique<input id="publicKey" placeholder="sb_publishable_…" autocomplete="off"></label>
-<p>Premier appareil uniquement · Copie le script puis exécute-le dans <a href="https://supabase.com/dashboard/projects" target="_blank" rel="noopener noreferrer">Supabase → SQL Editor</a>.</p>
+<p>Les révisions chiffrées se synchronisent automatiquement après déverrouillage.</p>
+<p>Installation unique · Copie le script, colle-le dans <a href="https://supabase.com/dashboard/project/klibwikaryebnskaiqwf/sql/new" target="_blank" rel="noopener noreferrer">Supabase → SQL Editor</a> et clique sur Run.</p>
 <button id="copySql">Copier le script SQL</button>
 <textarea id="sqlText" readonly hidden aria-label="Script SQL"></textarea>
 <button id="connectCloud">Synchroniser maintenant</button>

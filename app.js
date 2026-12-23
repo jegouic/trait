@@ -73,7 +73,7 @@ function render({user, updated, games}) {
       review.onclick = async () => {
         review.disabled = true;
         try {
-          const module = await import('./review.js?v=12');
+          const module = await import('./review.js?v=13');
           await module.openGame(game, game.pgn ? null : reviewCache);
         } catch { review.textContent = 'Réessayer'; }
         finally { review.disabled = false; }
@@ -167,10 +167,10 @@ async function refreshBook(games) {
   currentGames = games;
   const revision = ++generation;
   try {
-    const module = await import('./repertoire.js?v=12');
+    const module = await import('./repertoire.js?v=13');
     const reviews = await reviewCache.read();
-    const {displayTactics} = await import('./tactics.js?v=12');
-    const {displayBrilliance}=await import('./brilliance.js?v=12');
+    const {displayTactics} = await import('./tactics.js?v=13');
+    const {displayBrilliance}=await import('./brilliance.js?v=13');
     if (revision===generation) displayBrilliance(games,reviews,reviewCache);
     if (revision===generation) displayTactics(games,reviews,reviewCache);
     if (revision===generation) module.displayRepertoire(games,openingBook,reviews,reviewCache);
@@ -249,7 +249,7 @@ async function personalReader() {
       render(carnet);
       if (study) {
         displayStudy(study, carnet.games);
-        import('./practice.js?v=12').then(module=>module.setupPractice(base,key,saveCache,raw))
+        import('./practice.js?v=13').then(module=>module.setupPractice(base,key,saveCache,raw))
           .catch(()=>{ find('#training').hidden=false; find('#training').textContent='Exercices indisponibles. Recharge la page.'; });
       }
       find('#sync').textContent = 'Carnet personnel · Export du 22 décembre 2026';
@@ -448,7 +448,7 @@ function displayStudy({totals,stats,motifs,reviews}, games) {
       const move = (1+Math.floor(item.i/2))+(item.i%2?'… ':'. ')+item.played;
       const button = add('button',game.opponent+' · '+move+' → '+item.best,group);
       button.onclick = async () => {
-        const module = await import('./review.js?v=12');
+        const module = await import('./review.js?v=13');
         const snapshot = await reviewCache.read();
         snapshot[game.id] = reviews[game.id];
         await module.openGame(game,{read:async()=>snapshot, write:reviewCache.write},item.i);
@@ -459,6 +459,6 @@ function displayStudy({totals,stats,motifs,reviews}, games) {
 }
 
 find('#freeBoard').onclick = async () => {
-  const {freeBoard} = await import('./review.js?v=12');
+  const {freeBoard} = await import('./review.js?v=13');
   freeBoard();
 };

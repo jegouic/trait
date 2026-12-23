@@ -92,12 +92,15 @@ export async function sync(config,key,token,get,apply) {
 export function setupCloud(raw,key,get,apply) {
   const el=id=>document.getElementById(id);
   const name='trait.supabase.v1',status=msg=>el('syncStatus').textContent=msg;
-  const url=()=>el('projectUrl').value.trim().replace(/\/$/,'');
-  const valid=s=>/^https:\/\/[a-z0-9]{20}\.supabase\.co$/.test(s);
+  const config={
+    url:'https://klibwikaryebnskaiqwf.supabase.co',
+    api:'sb_publishable_V3_DeYZjdd3eQR7Rhde62A_HBAm8Sj7'
+  };
+  const enabled=()=>localStorage.getItem(name)!=='disabled';
   let busy=false,pending=false,timer;
   function schedule() {
     clearTimeout(timer);
-    if(localStorage.getItem(name)) {
+    if(enabled()) {
       status('Révisions en attente de synchronisation');
       timer=setTimeout(run,800);
     }
@@ -106,8 +109,7 @@ export function setupCloud(raw,key,get,apply) {
     if(busy) { pending=true; return; }
     busy=true;
     try {
-      const config=JSON.parse(localStorage.getItem(name));
-      if(!config || !valid(config.url)) return;
+      if(!enabled()) return;
       status('Synchronisation…');
       await sync(config,key,await tokenFor(raw,config.url),get,apply);
       status('Révisions synchronisées à '+new Date().toLocaleTimeString('fr-FR'));
@@ -119,8 +121,7 @@ export function setupCloud(raw,key,get,apply) {
     }
   }
   el('copySql').onclick=async()=>{
-    if(!valid(url())) return status('Vérifie l’URL du projet Supabase.');
-    const sql=await installation(await tokenFor(raw,url()));
+    const sql=await installation(await tokenFor(raw,config.url));
     try {
       await navigator.clipboard.writeText(sql);
       status('Script copié. Exécute-le dans SQL Editor sur Supabase.');
@@ -132,22 +133,16 @@ export function setupCloud(raw,key,get,apply) {
   };
   el('connectCloud').onclick=()=>{
     if(busy) return;
-    const api=el('publicKey').value.trim();
-    if(!valid(url()) || !/^sb_publishable_[\w-]{15,}$/.test(api)) return status('Vérifie l’URL et la clé publique sb_publishable_…');
-    localStorage.setItem(name,JSON.stringify({url:url(),api}));
+    localStorage.setItem(name,'enabled');
     run();
   };
   el('disconnectCloud').onclick=()=>{
     if(busy) return;
-    localStorage.removeItem(name);
+    localStorage.setItem(name,'disabled');
     status('Synchronisation désactivée sur cet appareil.');
   };
-  const config=JSON.parse(localStorage.getItem(name));
-  if(config) {
-    el('projectUrl').value=config.url;
-    el('publicKey').value=config.api;
-    run();
-  }
+  if(enabled()) run();
+  else status('Synchronisation désactivée sur cet appareil.');
   window.addEventListener('online',run);
   document.addEventListener('visibilitychange',()=>{if(!document.hidden) run();});
   return schedule;
