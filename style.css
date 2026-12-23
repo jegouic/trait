@@ -14,7 +14,7 @@ nav a{text-decoration:none}
 a:hover{text-decoration:underline}
 #user{margin-left:auto;background:#e1e6da;padding:8px 15px;border-radius:20px}
 .hero{margin:32px 0 0;position:relative;background:var(--green);color:var(--paper);padding:36px 4%;border-radius:14px;overflow:hidden}
-svg{position:absolute;height:100%;right:3%;bottom:0}
+.hero svg{position:absolute;height:100%;right:3%;bottom:0}
 small,th{font-size:11px;text-transform:uppercase;letter-spacing:1.6px;font-weight:600}
 small,#sync{color:#d7dfd1}
 h1,h2{font:500 clamp(32px,5vw,54px) var(--title);letter-spacing:-.04em;margin:8px 0 14px}
@@ -38,8 +38,8 @@ table{width:100%;border-collapse:collapse;text-align:left;font-size:13px}
 th,td{padding:15px 9px;border-bottom:1px solid var(--line);white-space:nowrap}
 th{background:var(--paper);color:var(--muted);letter-spacing:.8px}
 #message:not(:empty){text-align:center;padding:36px 0;color:var(--muted);line-height:1.8}
-@media(max-width:800px){svg{right:-55px;height:76%}nav{gap:12px;font-size:12px}strong{margin:0}article{min-width:42%;padding:14px}article b{font-size:24px}#parties{padding:16px}}
-@media(max-width:620px){svg,nav a:first-of-type{display:none}.hero{padding:24px 16px}label:nth-child(3){min-width:100%}#user{padding:6px}#stats{gap:8px}}
+@media(max-width:800px){.hero svg{right:-55px;height:76%}nav{gap:12px;font-size:12px}strong{margin:0}article{min-width:42%;padding:14px}article b{font-size:24px}#parties{padding:16px}}
+@media(max-width:620px){.hero svg,nav a:first-of-type{display:none}.hero{padding:24px 16px}label:nth-child(3){min-width:100%}#user{padding:6px}#stats{gap:8px}}
 #reader{margin-top:24px;color:var(--muted);font-size:13px}
 .picker{display:inline-block;background:var(--green);color:white;cursor:pointer;padding:12px 16px;border-radius:6px;margin:0 12px 6px 0;font-size:14px;position:relative}
 .picker input{position:absolute;inset:0;opacity:0;cursor:pointer;margin:0}
@@ -207,11 +207,24 @@ summary{cursor:pointer}
 #speeds [aria-current],#batch button{background:var(--green);color:var(--paper)}
 #trajectory,#batch{background:var(--light);border:1px solid var(--line);border-radius:15px;margin:18px 0;padding:clamp(16px,3vw,30px)}
 #trajectory h2{margin:0 0 12px;font:600 26px var(--title)}
-#trajectory label{float:right}
-#trajectory select{width:auto;padding:5px}
 #trajectory p,#batch p{font-size:13px;color:var(--muted);clear:both}
-#trajectory .rating{font-weight:650;color:var(--green);margin-top:22px}
-#trajectory svg{width:100%;height:124px;background:repeating-linear-gradient(0deg,var(--line) 0 1px,transparent 1px 31px)}
 .measures{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;border-block:1px solid var(--line);padding:16px 0;color:var(--muted);font-size:13px}
 .measures b{display:block;font:600 26px var(--title);color:var(--green);margin:4px 0}
-@media(max-width:680px){#trajectory label{float:none;display:block;margin-bottom:12px}.measures{grid-template-columns:repeat(2,1fr)}}
+.periodHead,.dates{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+#trajectory .periodHead h2{margin:0}
+#trajectory select{width:auto;margin:0;background:var(--paper);font-weight:550}
+#trajectory .dates{justify-content:flex-end;margin:12px 0}
+#trajectory label{min-width:0;max-width:185px}
+#trajectory .plot{margin:24px 0 18px}
+#trajectory .rating{color:var(--green);font-size:17px}
+#trajectory .range,#trajectory output,#trajectory details{font-size:13px;color:var(--muted)}
+#trajectory summary{cursor:pointer}
+.graph{display:grid;grid-template-columns:46px minmax(0,1fr);margin:26px 8px 24px 0;color:var(--muted);font:12px Inter,sans-serif}
+.scale,.ticks{display:flex;justify-content:space-between}
+.scale{flex-direction:column;margin:-7px 0}
+.ticks{margin-top:7px}
+.series{position:relative;height:160px;background:linear-gradient(to bottom,var(--line) 1px,transparent 1px) 0 0/100% 50%;border-bottom:1px solid var(--line)}
+#trajectory svg{display:block;width:100%;height:100%;cursor:crosshair}
+.series i{position:absolute;transform:translate(-50%,-50%);width:12px;height:12px;border:2px solid white;border-radius:50%;background:#af5d30;pointer-events:none}
+#trajectory .scrub{height:20px;accent-color:var(--green);padding:0;cursor:pointer;margin:8px 0}
+@media(max-width:680px){.measures{grid-template-columns:repeat(2,1fr)}#trajectory select{width:100%}#trajectory .periodHead{gap:8px}#trajectory input[type=date]{padding:4px;font-size:12px;min-width:0}}

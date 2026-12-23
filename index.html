@@ -3,8 +3,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Trait</title>
-<link rel="stylesheet" href="style.css?v=15">
-<script defer src="app.js?v=15"></script>
+<link rel="stylesheet" href="style.css?v=16">
+<script defer src="app.js?v=16"></script>
 <header><nav><strong><span>♞</span> <b id="brand"></b></strong>
 <a href="#bilan">Vue d’ensemble</a><a href="#parties">Mes parties</a>
 <span id="user"></span></nav></header>
@@ -36,20 +36,32 @@
 <button>Ouvrir mon carnet</button>
 </form><p id="notice" role="status"></p></section>
 <button id="lock" hidden>Verrouiller et oublier cet appareil</button>
-<div id="speeds" hidden><a href="?mode=rapid">Rapides</a><a href="?mode=blitz">Blitz · 200 derniers</a></div>
+<div id="speeds" hidden><a href="?mode=rapid">Rapides</a><a href="?mode=blitz">Blitz</a></div>
 <section id="updates" hidden><button id="refresh">Actualiser mes parties</button><button id="freeBoard">Échiquier libre</button><span id="feedback" role="status"></span></section>
 <div id="reader" hidden><label class="picker">Ouvrir un PGN Lichess<input type="file" accept=".pgn" hidden></label> <span>Lecture sur cet appareil uniquement</span></div>
 <section id="stats"></section>
 <section id="trajectory" hidden>
-<label>Comparer les <select aria-label="Période"><option>20</option><option>50</option><option>100</option></select> dernières parties</label>
-<h2>Ma progression</h2>
-<p class="period"></p><div class="measures"></div>
-<p class="rating"></p>
-<svg viewBox="0 0 600 100" preserveAspectRatio="none" role="img" aria-label="Classement Lichess du plus ancien au plus récent"><polyline fill="none" stroke="#354e43" stroke-width="2.5" vector-effect="non-scaling-stroke"/><circle r="4" fill="#ad5d31"/></svg>
-<small class="range"></small>
-<p>Erreurs et gaffes par partie analysée uniquement · Une erreur coûte de 10 à moins de 20 points de chances de gain, une gaffe au moins 20.</p>
+<div class="periodHead"><h2>Ma progression</h2>
+<select id="window" aria-label="Période de progression">
+<optgroup label="Par période"><option value="7">7 derniers jours</option><option value="1" selected>1 mois</option><option value="3">3 mois</option><option value="6">6 mois</option><option value="custom">Dates personnalisées</option></optgroup>
+<optgroup label="Par nombre de parties"><option value="n20">20 dernières parties</option><option value="n50">50 dernières parties</option><option value="n100">100 dernières parties</option></optgroup>
+</select></div>
+<div class="dates" hidden><label>Du<input type="date" id="startPeriod"></label><label>Au<input type="date" id="endPeriod"></label></div>
+<p class="period" aria-live="polite"></p>
+<div class="measures"></div>
+<div class="plot">
+<div class="periodHead"><b class="rating"></b><span class="range"></span></div>
+<div class="graph"><div class="scale"></div><div class="series">
+<svg viewBox="0 0 1000 160" preserveAspectRatio="none" aria-label="Évolution du classement" role="img">
+<defs><linearGradient id="tint" x2="0" y2="1"><stop stop-color="#70927b" stop-opacity=".28"/><stop offset="1" stop-color="#70927b" stop-opacity=".02"/></linearGradient></defs>
+<polygon fill="url(#tint)"/><polyline fill="none" stroke="#354e43" stroke-width="2.5" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+</svg><i></i><div class="ticks"></div></div></div>
+<input class="scrub" type="range" min="0" aria-label="Parcourir les parties classées">
+<output></output>
+</div>
+<details><summary>Comment lire ces chiffres ?</summary><p>Les résultats incluent les amicales. Le classement suit les parties classées renseignées. Les moyennes portent uniquement sur les parties analysées par Stockfish. Une erreur coûte entre 10 et 20 points de chances de gain, une gaffe au moins 20. Les dates sont en UTC. La comparaison porte sur les jours ou les parties qui précèdent la sélection, dans la limite des six mois importés.</p></details>
 </section>
-<section id="batch" hidden><button>Analyser les blitz restants</button> <span role="status">Stockfish · profondeur 10</span><p>Garde cet onglet ouvert. Chaque partie terminée est enregistrée sur cet appareil. Tu peux reprendre plus tard.</p></section>
+<section id="batch" hidden><button>Analyser les parties restantes</button> <span role="status">Stockfish · profondeur 10</span><p>Garde cet onglet ouvert. Chaque partie terminée est enregistrée sur cet appareil. Tu peux reprendre plus tard.</p></section>
 <section id="openings"></section>
 <section id="training" hidden>
 <div><small>Entraînement · FSRS 6</small><h2>Problèmes à l’aveugle</h2>

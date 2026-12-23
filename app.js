@@ -76,7 +76,7 @@ function render({user, updated, games}) {
       review.onclick = async () => {
         review.disabled = true;
         try {
-          const module = await import('./review.js?v=15');
+          const module = await import('./review.js?v=16');
           await module.openGame(game, game.pgn ? null : reviewCache);
         } catch { review.textContent = 'Réessayer'; }
         finally { review.disabled = false; }
@@ -120,13 +120,13 @@ function readExport(text,owner) {
   if (!user) throw Error();
   const unique = new Map();
   for (const {tags:t, pgn, analyzed} of entries) {
-    if(owner && (!/^rated blitz game$/i.test(t.Event) || (t.Variant && t.Variant!=='Standard'))) continue;
+    if(owner && (!/^(rated|casual) (rapid|blitz) game$/i.test(t.Event) || (t.Variant && t.Variant!=='Standard'))) continue;
     const white = t.White.toLowerCase() === user.toLowerCase();
     if (!white && t.Black.toLowerCase() !== user.toLowerCase()) continue;
     const id = t.Site?.match(/^https?:\/\/lichess\.org\/(?:game\/)?([a-zA-Z0-9]{8})/)?.[1];
     if (!id) continue;
     const day = t.UTCDate || t.Date;
-    unique.set(id, {id, pgn, analyzed, date:day?.replaceAll('.', '-')+(t.UTCTime?'T'+t.UTCTime+'Z':''),
+    unique.set(id, {id, pgn, analyzed, mode:/blitz/i.test(t.Event)?'blitz':'rapid',rated:/^rated/i.test(t.Event), date:day?.replaceAll('.', '-')+(t.UTCTime?'T'+t.UTCTime+'Z':''),
       own:Number(white?t.WhiteElo:t.BlackElo),diff:Number(white?t.WhiteRatingDiff:t.BlackRatingDiff)||0,
       side:white ? 'white' : 'black', opponent:white ? t.Black : t.White,
       rating:white ? t.BlackElo : t.WhiteElo, opening:t.Opening, speed:t.TimeControl,
@@ -173,12 +173,12 @@ async function refreshBook(games) {
   currentGames = games;
   const revision = ++generation;
   try {
-    const module = await import('./repertoire.js?v=15');
+    const module = await import('./repertoire.js?v=16');
     const reviews = await reviewCache.read();
-    const {progress}=await import('./progression.js?v=15');
+    const {progress}=await import('./progression.js?v=16');
     if(revision===generation) progress(games,reviews,blitz);
-    const {displayTactics} = await import('./tactics.js?v=15');
-    const {displayBrilliance}=await import('./brilliance.js?v=15');
+    const {displayTactics} = await import('./tactics.js?v=16');
+    const {displayBrilliance}=await import('./brilliance.js?v=16');
     if (revision===generation) displayBrilliance(games,reviews,reviewCache);
     if (revision===generation) displayTactics(games,reviews,reviewCache);
     if (revision===generation) module.displayRepertoire(games,openingBook,reviews,reviewCache);
@@ -237,7 +237,8 @@ async function personalReader() {
       reviewCache = {
         async read() {
           try {
-            const bytes = Uint8Array.from(atob(localStorage.getItem(analysisName)), c => c.charCodeAt(0));
+            const {archive}=await import('./history.js?v=16');
+            const bytes = await archive(analysisName).catch(()=>null) || Uint8Array.from(atob(localStorage.getItem(analysisName)), c => c.charCodeAt(0));
             const clear = await crypto.subtle.decrypt({name:'AES-GCM',iv:bytes.slice(0,12)}, key, bytes.slice(12));
             const all = {...base, ...JSON.parse(new TextDecoder().decode(clear))};
             for (const [id,row] of Object.entries(base)) {
@@ -248,7 +249,7 @@ async function personalReader() {
           } catch { return {...base}; }
         },
         async write(data) {
-          if(blitz) data={...await this.read(),...data};
+          data={...await this.read(),...data};
           const changes = Object.fromEntries(Object.entries(data).filter(([id,row]) => base[id] !== row));
           await saveCache(key, changes, analysisName);
           refreshBook(currentGames);
@@ -262,7 +263,7 @@ async function personalReader() {
       render(carnet);
       if (study) {
         displayStudy(study, carnet.games);
-        import('./practice.js?v=15').then(module=>module.setupPractice(base,key,saveCache,raw))
+        import('./practice.js?v=16').then(module=>module.setupPractice(base,key,saveCache,raw))
           .catch(()=>{ find('#training').hidden=false; find('#training').textContent='Exercices indisponibles. Recharge la page.'; });
       }
       find('#sync').textContent = 'Carnet personnel · Export du 22 décembre 2026';
@@ -298,14 +299,14 @@ else fetch('games.json', {cache:'no-store'}).then(response => {
 }).then(render).catch(personalReader);
 
 function lichessRow(game, user) {
-  if (!game.rated || game.speed !== speed || (game.variant && game.variant!=='standard') ||
+  if (!['rapid','blitz'].includes(game.speed) || (game.variant && game.variant!=='standard') ||
       ['started','created','aborted','noStart'].includes(game.status)) return null;
   const side = ['white','black'].find(s =>
     game.players[s].user?.name?.toLowerCase() === user.toLowerCase());
   if (!side || !/^[a-zA-Z0-9]{8}$/.test(game.id)) throw Error('Format inattendu');
   const opponent = game.players[side === 'white' ? 'black' : 'white'];
   return {
-    own:game.players[side].rating,diff:game.players[side].ratingDiff,id:game.id, date:new Date(game.createdAt).toISOString(), side,
+    mode:game.speed,rated:game.rated,own:game.players[side].rating,diff:game.players[side].ratingDiff,id:game.id, date:new Date(game.createdAt).toISOString(), side,
     result:!game.winner ? 'Nulle' : game.winner === side ? 'Victoire' : 'Défaite',
     opponent:opponent.user?.name || opponent.name || 'Anonyme', rating:opponent.rating,
     moves:game.moves?.split(" "), opening:game.opening?.name, analyzed:!!game.analysis?.length,
@@ -324,6 +325,10 @@ async function saveCache(key, data, name = cacheName) {
   const buffer = new Uint8Array(12 + encrypted.byteLength);
   buffer.set(iv);
   buffer.set(new Uint8Array(encrypted),12);
+  if(name.startsWith('trait.history.') || name===analysisName) {
+    const {archive}=await import('./history.js?v=16');
+    return archive(name,buffer);
+  }
   let binary = '';
   for (let i=0; i<buffer.length; i+=8192) {
     binary += String.fromCharCode(...buffer.subarray(i,i+8192));
@@ -334,91 +339,68 @@ async function saveCache(key, data, name = cacheName) {
 async function startSync(carnet, key) {
   const button = find('#refresh'), feedback = find('#feedback');
   const input = find('#reader input');
-  const games = new Map(carnet.games.map(g => [g.id,g]));
-  const show = () => {
-    carnet.games = [...games.values()].sort((a,b) => Date.parse(b.date)-Date.parse(a.date));
-    if(blitz) carnet.games=carnet.games.slice(0,200);
-    render(carnet);
-    if(blitz) {
-      find('#batch').hidden=true;
-      if(!carnet.games.length) find('#message').textContent='Aucun blitz chargé.';
-      import('./progression.js?v=15').then(m=>m.batch(carnet.games,reviewCache));
-    }
-    refreshBook(carnet.games);
+  const {collect,monthsAgo,iso,archive,day}=await import('./history.js?v=16');
+  const games=new Map(carnet.games.map(g=>[g.id,{...g,mode:speed}]));
+  const name='trait.history.v2.'+carnet.user;
+  let cursor,stored=true;
+  const floor=()=>monthsAgo(Date.parse(iso(Date.now())),6);
+  const visible=()=>{ const start=floor(); return [...games.values()].filter(g=>Date.parse(g.date)>=start); };
+  const count=()=>{
+    const rows=visible(), fast=rows.filter(g=>g.mode==='blitz').length;
+    return (rows.length-fast)+' rapides · '+fast+' blitz';
   };
-  async function update() {
-    try {
-      retryAt = Math.max(retryAt, Number(localStorage.getItem(cooldownName)) || 0);
-      const saved = localStorage.getItem(cacheName);
-      if (saved) {
-        const bytes = Uint8Array.from(atob(saved), c => c.charCodeAt(0));
-        const plain = await crypto.subtle.decrypt({name:'AES-GCM',iv:bytes.slice(0,12)},
-          key, bytes.slice(12));
-        const cache = JSON.parse(new TextDecoder().decode(plain));
-        if (cache.user === carnet.user && (!carnet.updated || cache.updated > carnet.updated)) {
-          for (const game of cache.games) games.set(game.id,{...games.get(game.id), ...game});
-          carnet.updated = cache.updated;
+  function show() {
+    carnet.games=visible().filter(g=>g.mode===speed).sort((a,b)=>Date.parse(b.date)-Date.parse(a.date));
+    render(carnet);
+    if(!carnet.games.length) find('#message').textContent='Aucune partie chargée pour cette cadence.';
+    import('./progression.js?v=16').then(m=>m.batch(carnet.games.filter(g=>g.moves?.length),reviewCache));
+    refreshBook(carnet.games);
+  }
+  async function restore() {
+    for(const mode of ['rapid','blitz','shared']) {
+      try {
+        const bytes=mode==='shared'?await archive(name):Uint8Array.from(atob(localStorage.getItem('trait.'+mode+'.v1')),c=>c.charCodeAt(0));
+        if(!bytes?.length) continue;
+        const clear=await crypto.subtle.decrypt({name:'AES-GCM',iv:bytes.slice(0,12)},key,bytes.slice(12));
+        const data=JSON.parse(new TextDecoder().decode(clear));
+        if(data.user!==carnet.user) continue;
+        for(const row of data.games) games.set(row.id,{...games.get(row.id),...row,mode:row.mode||mode});
+        if(mode==='shared') {
+          cursor=data.cursor;
+          carnet.updated=data.updated;
         }
-      }
-    } catch { /* Le carnet de départ reste disponible sans stockage local. */ }
+      } catch { if(mode==='shared') stored=false; }
+    }
     show();
-    const before = games.size;
-    // Récupérer aussi les coups absents du cache de la version précédente.
-    let cursor = blitz ? 0 : Date.parse((carnet.games.filter(g => !g.moves?.length || !g.own).at(-1) || carnet.games[0]).date);
-    while (true) {
-      if (Date.now() < retryAt) {
-        feedback.textContent = 'Limite Lichess atteinte. Réessaie après ' +
-          new Date(retryAt).toLocaleTimeString('fr-FR') + '.';
-        return;
-      }
-      // Une heure de recouvrement pour les parties encore en cours au dernier passage.
-      const last = cursor;
-      const query = new URLSearchParams({since:last-3600000, max:500, sort:'dateAsc',
-        perfType:'rapid',rated:true,finished:true,ongoing:false,opening:true,evals:true,moves:true});
-      if(blitz) {
-        query.delete('since');
-        query.set('sort','dateDesc');
-        query.set('max','200');
-        query.set('perfType','blitz');
-      }
-      const url = 'https://lichess.org/api/games/user/' + encodeURIComponent(carnet.user);
-      const response = await fetch(url + '?' + query, {
-        headers:{Accept:'application/x-ndjson'},credentials:'omit',
-        referrerPolicy:'no-referrer',cache:'no-store',signal:AbortSignal.timeout(90000)
-      });
-      if (response.status === 429) {
-        retryAt = Date.now() + Math.max(60,Number(response.headers.get('Retry-After')) || 0)*1000;
-        try { localStorage.setItem(cooldownName,String(retryAt)); } catch {}
-        continue;
-      }
-      if (!response.ok) throw Error('HTTP ' + response.status);
-      const rows = (await response.text()).split('\n').filter(line => line.trim())
-        .map(line => lichessRow(JSON.parse(line),carnet.user));
-      for (const row of rows) {
-        if (!row || (blitz && !row.moves?.length)) continue;
-        const old = games.get(row.id);
+  }
+  async function persist() {
+    try {
+      await saveCache(key,{user:carnet.user,updated:carnet.updated,cursor,games:visible()},name);
+    } catch { stored=false; }
+  }
+  async function update() {
+    await restore();
+    try { retryAt=Math.max(retryAt,Number(localStorage.getItem(cooldownName))||0); } catch {}
+    if(Date.now()<retryAt) throw Error('HTTP 429');
+    const until=Date.now();
+    const since=Math.max(floor(),(cursor||0)-(carnet.updated?day:0));
+    feedback.textContent='Import sur six mois… '+count();
+    await collect(carnet.user,since,until,async(rows,next,done)=>{
+      for(const game of rows) {
+        const row=lichessRow(game,carnet.user);
+        if(!row) continue;
+        const old=games.get(row.id);
         row.moves ||= old?.moves;
         row.analyzed ||= !!old?.analyzed;
         row.opening ||= old?.opening;
         games.set(row.id,row);
       }
-      if(blitz && !games.size) {
-        feedback.textContent='Aucun blitz classé reçu de Lichess.';
-        return;
-      }
-      if (rows.length < 500) carnet.updated = new Date().toISOString();
-      show();
-      let stored = true;
-      try { await saveCache(key,carnet); } catch { stored = false; }
-      if (rows.length < 500) {
-        const n = games.size-before;
-        feedback.textContent = (n ? '+' + n + (n===1 ? ' partie' : ' parties') : 'À jour') +
-          (blitz?' · '+carnet.games.length+' blitz classés':' · Rapides classées') + (stored ? '' : ' · Sauvegarde locale indisponible');
-        return;
-      }
-      cursor = Math.max(...rows.filter(Boolean).map(row => Date.parse(row.date)));
-      if (cursor <= last) throw Error('Lot incomplet');
-    }
+      cursor=next;
+      if(done) carnet.updated=new Date(until).toISOString();
+      await persist();
+      feedback.textContent=(done?'6 mois · ':'Import en cours · ')+count()+(stored?'':' · Stockage indisponible');
+    });
+    show();
   }
   async function refresh() {
     if (button.disabled) return;
@@ -429,22 +411,29 @@ async function startSync(carnet, key) {
       if (navigator.locks) await navigator.locks.request('trait.lichess', update);
       else await update();
     } catch (error) {
+      show();
+      if(error.message==='HTTP 429') {
+        retryAt=Math.max(retryAt,Date.now()+(error.retry||60000));
+        try {localStorage.setItem(cooldownName,retryAt);} catch {}
+        feedback.textContent='Limite Lichess · Réessaie après '+new Date(retryAt).toLocaleTimeString('fr-FR')+' · '+count();
+        return;
+      }
       const status = /^HTTP \d+$/.test(error.message) ? ' (' + error.message + ')' : '';
-      feedback.textContent = 'Synchronisation impossible' + status + '. Parties conservées. Réessaie plus tard.';
+      feedback.textContent = 'Synchronisation impossible' + status + ' · Import incomplet · '+count();
     } finally {
       button.disabled = input.disabled = false;
       find('#batch button').disabled=false;
     }
   }
   find('#updates').hidden = false;
-  if(blitz) {
-    find('.picker').firstChild.textContent='Importer un PGN de blitz';
+  {
+    find('.picker').firstChild.textContent='Importer un PGN sur 6 mois';
     input.onchange=async()=>{
       if(!input.files.length) return;
       input.disabled=button.disabled=true;
       try {
         const {Chess}=await import('./engine/chess.js');
-        const rows=readExport(await input.files[0].text(),carnet.user).games.slice(0,200);
+        const rows=readExport(await input.files[0].text(),carnet.user).games.filter(row=>Date.parse(row.date)>=floor());
         for(const row of rows) {
           const board=new Chess();
           board.loadPgn(row.pgn);
@@ -453,12 +442,12 @@ async function startSync(carnet, key) {
           if(!row.moves.length || !Number.isFinite(Date.parse(row.date))) throw Error();
         }
         for(const row of rows) games.set(row.id,row);
-        carnet.updated=new Date().toISOString();
+        if(!rows.length) throw Error();
         show();
-        feedback.textContent=carnet.games.length+' blitz classés · PGN';
-        try { await saveCache(key,carnet); } catch { feedback.textContent+=' · Stockage indisponible'; }
+        await persist();
+        feedback.textContent=count()+' · PGN'+(stored?'':' · Stockage indisponible');
       } catch {
-        feedback.textContent='Vérifie le PGN de blitz classés de '+carnet.user+'.';
+        feedback.textContent='Vérifie le PGN des six derniers mois de '+carnet.user+'.';
       } finally { input.value=''; input.disabled=button.disabled=false; }
     };
   }
@@ -504,10 +493,10 @@ function displayStudy({totals,stats,motifs,reviews}, games) {
       const move = (1+Math.floor(item.i/2))+(item.i%2?'… ':'. ')+item.played;
       const button = add('button',game.opponent+' · '+move+' → '+item.best,group);
       button.onclick = async () => {
-        const module = await import('./review.js?v=15');
+        const module = await import('./review.js?v=16');
         const snapshot = await reviewCache.read();
         snapshot[game.id] = reviews[game.id];
-        await module.openGame(game,{read:async()=>snapshot, write:reviewCache.write},item.i);
+        await module.openGame(game,{read:async()=>snapshot, write:reviewCache.write.bind(reviewCache)},item.i);
       };
     }
   }
@@ -515,6 +504,6 @@ function displayStudy({totals,stats,motifs,reviews}, games) {
 }
 
 find('#freeBoard').onclick = async () => {
-  const {freeBoard} = await import('./review.js?v=15');
+  const {freeBoard} = await import('./review.js?v=16');
   freeBoard();
 };

@@ -192,7 +192,7 @@ export function displayTactics(games,reviews,cache) {
         add(button,'span',item.title+' · '+(item.defend?'Défense':'Attaque')+
           (item.depth===10?' · Local':'')+' ↗');
         button.onclick=async()=>{
-          const {openGame}=await import('./review.js?v=15');
+          const {openGame}=await import('./review.js?v=16');
           await openGame(game,cache,item.ply);
         };
       }
