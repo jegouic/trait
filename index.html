@@ -3,12 +3,25 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Trait</title>
-<link rel="stylesheet" href="style.css?v=17">
-<script defer src="app.js?v=17"></script>
+<meta name="theme-color" content="#354e43">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Trait">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="icons/trait-192.png">
+<link rel="apple-touch-icon" href="icons/trait-180.png">
+<script defer src="install.js?v=18"></script>
+<link rel="stylesheet" href="style.css?v=18">
+<script defer src="app.js?v=18"></script>
 <header><nav><strong><span>♞</span> <b id="brand"></b></strong>
 <a href="#bilan">Vue d’ensemble</a><a href="#parties">Mes parties</a>
 <span id="user"></span></nav></header>
 <main id="bilan">
+<aside id="installBar" hidden>
+<div><img src="icons/trait-192.png" alt="" width="34" height="34">
+<span id="installState" role="status">Trait sur cet appareil</span>
+<button type="button" id="installApp" aria-controls="installHelp" aria-expanded="false">Installer Trait</button></div>
+<p id="installHelp" hidden></p>
+</aside>
 <section class="hero">
 <small>Journal d’échecs</small>
 <h1>Vue d’ensemble</h1>

@@ -267,3 +267,9 @@ summary{cursor:pointer}
 #coach .insight{display:flex;flex-wrap:wrap;gap:12px 24px;padding:14px 16px;border-radius:10px;background:#edf1e8;margin:14px 0;color:var(--green);font-size:13px}
 #coach .insight>div{flex:1 1 270px}
 #coach .insight b{font-size:12px;letter-spacing:.6px;text-transform:uppercase}
+#installBar{margin:18px 0 -12px;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--light);color:var(--green);font-size:13px;line-height:1.45}
+#installBar>div{display:flex;align-items:center;gap:10px}
+#installBar img{border-radius:8px}
+#installApp{margin:0 0 0 auto;background:var(--green);color:white;min-height:42px;height:auto;white-space:nowrap;font-weight:600;padding:10px 14px;text-decoration:none}
+#installHelp{margin:10px 0 2px;padding-top:10px;border-top:1px solid var(--line)}
+@media(display-mode:standalone){#installBar{display:none}}

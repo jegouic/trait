@@ -1,0 +1,18 @@
+{
+  "id": "./",
+  "name": "Trait",
+  "short_name": "Trait",
+  "description": "Ton journal d’échecs, tes analyses Stockfish et tes exercices de révision.",
+  "lang": "fr",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "theme_color": "#354e43",
+  "background_color": "#f1efe6",
+  "prefer_related_applications": false,
+  "icons": [
+    {"src": "icons/trait-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any"},
+    {"src": "icons/trait-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any"},
+    {"src": "icons/trait-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
+  ]
+}

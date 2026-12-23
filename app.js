@@ -392,6 +392,10 @@ async function startSync(carnet,key,originalGames,otherReviews) {
   }
   async function update() {
     await restore();
+    if(!navigator.onLine) {
+      feedback.textContent='Hors connexion · '+count()+' sur cet appareil';
+      return;
+    }
     try { retryAt=Math.max(retryAt,Number(localStorage.getItem(cooldownName))||0); } catch {}
     if(Date.now()<retryAt) throw Error('HTTP 429');
     const until=Date.now();
@@ -464,6 +468,7 @@ async function startSync(carnet,key,originalGames,otherReviews) {
     };
   }
   button.onclick = refresh;
+  window.addEventListener('online',refresh);
   await refresh();
 }
 
