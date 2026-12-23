@@ -202,3 +202,16 @@ summary{cursor:pointer}
 #cloud #disconnectCloud{background:transparent;color:var(--paper);text-decoration:underline}
 #cloud button:disabled{opacity:.75;cursor:wait}
 #training #syncStatus{font-weight:600;margin:10px 0}
+#speeds{margin:12px 0 22px;display:flex;gap:6px;flex-wrap:wrap}
+#speeds a,#batch button{padding:10px 15px;border:1px solid var(--green);border-radius:8px;text-decoration:none}
+#speeds [aria-current],#batch button{background:var(--green);color:var(--paper)}
+#trajectory,#batch{background:var(--light);border:1px solid var(--line);border-radius:15px;margin:18px 0;padding:clamp(16px,3vw,30px)}
+#trajectory h2{margin:0 0 12px;font:600 26px var(--title)}
+#trajectory label{float:right}
+#trajectory select{width:auto;padding:5px}
+#trajectory p,#batch p{font-size:13px;color:var(--muted);clear:both}
+#trajectory .rating{font-weight:650;color:var(--green);margin-top:22px}
+#trajectory svg{width:100%;height:124px;background:repeating-linear-gradient(0deg,var(--line) 0 1px,transparent 1px 31px)}
+.measures{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;border-block:1px solid var(--line);padding:16px 0;color:var(--muted);font-size:13px}
+.measures b{display:block;font:600 26px var(--title);color:var(--green);margin:4px 0}
+@media(max-width:680px){#trajectory label{float:none;display:block;margin-bottom:12px}.measures{grid-template-columns:repeat(2,1fr)}}

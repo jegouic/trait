@@ -3,8 +3,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Trait</title>
-<link rel="stylesheet" href="style.css?v=14">
-<script defer src="app.js?v=14"></script>
+<link rel="stylesheet" href="style.css?v=15">
+<script defer src="app.js?v=15"></script>
 <header><nav><strong><span>♞</span> <b id="brand"></b></strong>
 <a href="#bilan">Vue d’ensemble</a><a href="#parties">Mes parties</a>
 <span id="user"></span></nav></header>
@@ -36,9 +36,20 @@
 <button>Ouvrir mon carnet</button>
 </form><p id="notice" role="status"></p></section>
 <button id="lock" hidden>Verrouiller et oublier cet appareil</button>
+<div id="speeds" hidden><a href="?mode=rapid">Rapides</a><a href="?mode=blitz">Blitz · 200 derniers</a></div>
 <section id="updates" hidden><button id="refresh">Actualiser mes parties</button><button id="freeBoard">Échiquier libre</button><span id="feedback" role="status"></span></section>
 <div id="reader" hidden><label class="picker">Ouvrir un PGN Lichess<input type="file" accept=".pgn" hidden></label> <span>Lecture sur cet appareil uniquement</span></div>
 <section id="stats"></section>
+<section id="trajectory" hidden>
+<label>Comparer les <select aria-label="Période"><option>20</option><option>50</option><option>100</option></select> dernières parties</label>
+<h2>Ma progression</h2>
+<p class="period"></p><div class="measures"></div>
+<p class="rating"></p>
+<svg viewBox="0 0 600 100" preserveAspectRatio="none" role="img" aria-label="Classement Lichess du plus ancien au plus récent"><polyline fill="none" stroke="#354e43" stroke-width="2.5" vector-effect="non-scaling-stroke"/><circle r="4" fill="#ad5d31"/></svg>
+<small class="range"></small>
+<p>Erreurs et gaffes par partie analysée uniquement · Une erreur coûte de 10 à moins de 20 points de chances de gain, une gaffe au moins 20.</p>
+</section>
+<section id="batch" hidden><button>Analyser les blitz restants</button> <span role="status">Stockfish · profondeur 10</span><p>Garde cet onglet ouvert. Chaque partie terminée est enregistrée sur cet appareil. Tu peux reprendre plus tard.</p></section>
 <section id="openings"></section>
 <section id="training" hidden>
 <div><small>Entraînement · FSRS 6</small><h2>Problèmes à l’aveugle</h2>

@@ -1,5 +1,5 @@
-import {inspect,describe} from './brilliance.js?v=14';
-import {classify,explain} from './tactics.js?v=14';
+import {inspect,describe} from './brilliance.js?v=15';
+import {classify,explain} from './tactics.js?v=15';
 import {Chess} from './engine/chess.js';
 
 const el = id => document.getElementById(id);
@@ -553,3 +553,28 @@ export function blindBoard(prefix,flipped,attempt) {
   return explore(prefix,flipped,true,null,attempt);
 }
 export {draw, french};
+
+export {engine,findings};
+export async function scanGame(game,session,progress) {
+  const pos=new Chess(), line=[], scores=[], tactics=[], moves=[];
+  const side=game.side[0];
+  for(let i=0;i<=game.moves.length;i++) {
+    progress(i,game.moves.length);
+    const sign=pos.turn()===side ? 1 : -1;
+    scores.push(pos.isCheckmate()?{cp:-1000*sign,checkmate:true}:
+      pos.isDraw()?{cp:0}:await session.search(line,sign));
+    if(i<game.moves.length) {
+      const move=pos.move(game.moves[i]);
+      moves.push(move);
+      line.push(move.lan);
+    }
+  }
+  for(const [i,move] of moves.entries()) {
+    if(move.color!==side) continue;
+    const item=classify(game.id,i,move,[scores[i],scores[i+1]],10);
+    if(item) tactics.push(item);
+  }
+  for(const score of scores) delete score.pv;
+  const phases=[...new Set(findings(moves,scores,side).filter(x=>x.loss>=10).map(x=>x.phase))];
+  return {scores,line:line.join(' '),phases,tactics};
+}

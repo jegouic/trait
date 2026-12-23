@@ -1,3 +1,6 @@
+const blitz=new URLSearchParams(location.search).get('mode')==='blitz';
+const speed=blitz?'blitz':'rapid';
+const analysisName=blitz?'trait.stockfish.blitz.v1':'trait.stockfish.v1';
 const reviewed = new Set();
 const find = selector => document.querySelector(selector);
 find('#brand').textContent = document.title;
@@ -73,7 +76,7 @@ function render({user, updated, games}) {
       review.onclick = async () => {
         review.disabled = true;
         try {
-          const module = await import('./review.js?v=14');
+          const module = await import('./review.js?v=15');
           await module.openGame(game, game.pgn ? null : reviewCache);
         } catch { review.textContent = 'Réessayer'; }
         finally { review.disabled = false; }
@@ -103,7 +106,7 @@ function render({user, updated, games}) {
 }
 
 // Lecture locale des en-têtes des exports Lichess, sans transfert du fichier.
-function readExport(text) {
+function readExport(text,owner) {
   const entries = text.split(/(?=^\[Event ")/m).map(block => ({
     pgn:block, tags: Object.fromEntries([...block.matchAll(/^\[(\w+) "(.*)"\]\r?$/gm)]
       .map(m => [m[1], m[2]])),
@@ -113,16 +116,18 @@ function readExport(text) {
   const first = entries[0].tags;
   const common = [first.White, first.Black].filter(name =>
     entries.every(({tags:t}) => [t.White,t.Black].includes(name)));
-  const user = common.length === 1 ? common[0] : prompt('Quel est ton pseudo Lichess ?')?.trim();
+  const user = owner || (common.length === 1 ? common[0] : prompt('Quel est ton pseudo Lichess ?')?.trim());
   if (!user) throw Error();
   const unique = new Map();
   for (const {tags:t, pgn, analyzed} of entries) {
+    if(owner && (!/^rated blitz game$/i.test(t.Event) || (t.Variant && t.Variant!=='Standard'))) continue;
     const white = t.White.toLowerCase() === user.toLowerCase();
     if (!white && t.Black.toLowerCase() !== user.toLowerCase()) continue;
     const id = t.Site?.match(/^https?:\/\/lichess\.org\/(?:game\/)?([a-zA-Z0-9]{8})/)?.[1];
     if (!id) continue;
     const day = t.UTCDate || t.Date;
-    unique.set(id, {id, pgn, analyzed, date:day?.replaceAll('.', '-'),
+    unique.set(id, {id, pgn, analyzed, date:day?.replaceAll('.', '-')+(t.UTCTime?'T'+t.UTCTime+'Z':''),
+      own:Number(white?t.WhiteElo:t.BlackElo),diff:Number(white?t.WhiteRatingDiff:t.BlackRatingDiff)||0,
       side:white ? 'white' : 'black', opponent:white ? t.Black : t.White,
       rating:white ? t.BlackElo : t.WhiteElo, opening:t.Opening, speed:t.TimeControl,
       result:t.Result === '1/2-1/2' ? 'Nulle' :
@@ -147,6 +152,7 @@ function localReader() {
       find('#parties form').reset();
       find('#updates').hidden = true;
       generation++;
+      find('#trajectory').hidden=find('#batch').hidden=true;
       find('#repertoire').hidden = true;
       find('#trends').hidden = true;
       find('#tactics').hidden = true;
@@ -167,10 +173,12 @@ async function refreshBook(games) {
   currentGames = games;
   const revision = ++generation;
   try {
-    const module = await import('./repertoire.js?v=14');
+    const module = await import('./repertoire.js?v=15');
     const reviews = await reviewCache.read();
-    const {displayTactics} = await import('./tactics.js?v=14');
-    const {displayBrilliance}=await import('./brilliance.js?v=14');
+    const {progress}=await import('./progression.js?v=15');
+    if(revision===generation) progress(games,reviews,blitz);
+    const {displayTactics} = await import('./tactics.js?v=15');
+    const {displayBrilliance}=await import('./brilliance.js?v=15');
     if (revision===generation) displayBrilliance(games,reviews,reviewCache);
     if (revision===generation) displayTactics(games,reviews,reviewCache);
     if (revision===generation) module.displayRepertoire(games,openingBook,reviews,reviewCache);
@@ -219,13 +227,17 @@ async function personalReader() {
       const carnet = JSON.parse(new TextDecoder().decode(clear));
       openingBook = carnet.book;
       delete carnet.book;
-      const study = carnet.study;
+      find('#speeds').hidden=false;
+      find('#speeds a[href="?mode='+speed+'"]').setAttribute('aria-current','page');
+      find('h1').textContent=blitz?'Mes blitz':'Mes rapides';
+      if(blitz) { carnet.games=[]; carnet.updated=null; }
+      const study = blitz ? null : carnet.study;
       delete carnet.study;
       const base = study?.reviews || {};
       reviewCache = {
         async read() {
           try {
-            const bytes = Uint8Array.from(atob(localStorage.getItem('trait.stockfish.v1')), c => c.charCodeAt(0));
+            const bytes = Uint8Array.from(atob(localStorage.getItem(analysisName)), c => c.charCodeAt(0));
             const clear = await crypto.subtle.decrypt({name:'AES-GCM',iv:bytes.slice(0,12)}, key, bytes.slice(12));
             const all = {...base, ...JSON.parse(new TextDecoder().decode(clear))};
             for (const [id,row] of Object.entries(base)) {
@@ -236,8 +248,9 @@ async function personalReader() {
           } catch { return {...base}; }
         },
         async write(data) {
+          if(blitz) data={...await this.read(),...data};
           const changes = Object.fromEntries(Object.entries(data).filter(([id,row]) => base[id] !== row));
-          await saveCache(key, changes, 'trait.stockfish.v1');
+          await saveCache(key, changes, analysisName);
           refreshBook(currentGames);
           for (const id of Object.keys(data)) reviewed.add(id);
           for (const button of document.querySelectorAll('.review')) {
@@ -249,7 +262,7 @@ async function personalReader() {
       render(carnet);
       if (study) {
         displayStudy(study, carnet.games);
-        import('./practice.js?v=14').then(module=>module.setupPractice(base,key,saveCache,raw))
+        import('./practice.js?v=15').then(module=>module.setupPractice(base,key,saveCache,raw))
           .catch(()=>{ find('#training').hidden=false; find('#training').textContent='Exercices indisponibles. Recharge la page.'; });
       }
       find('#sync').textContent = 'Carnet personnel · Export du 22 décembre 2026';
@@ -285,14 +298,14 @@ else fetch('games.json', {cache:'no-store'}).then(response => {
 }).then(render).catch(personalReader);
 
 function lichessRow(game, user) {
-  if (!game.rated || game.speed !== 'rapid' ||
+  if (!game.rated || game.speed !== speed || (game.variant && game.variant!=='standard') ||
       ['started','created','aborted','noStart'].includes(game.status)) return null;
   const side = ['white','black'].find(s =>
     game.players[s].user?.name?.toLowerCase() === user.toLowerCase());
   if (!side || !/^[a-zA-Z0-9]{8}$/.test(game.id)) throw Error('Format inattendu');
   const opponent = game.players[side === 'white' ? 'black' : 'white'];
   return {
-    id:game.id, date:new Date(game.createdAt).toISOString(), side,
+    own:game.players[side].rating,diff:game.players[side].ratingDiff,id:game.id, date:new Date(game.createdAt).toISOString(), side,
     result:!game.winner ? 'Nulle' : game.winner === side ? 'Victoire' : 'Défaite',
     opponent:opponent.user?.name || opponent.name || 'Anonyme', rating:opponent.rating,
     moves:game.moves?.split(" "), opening:game.opening?.name, analyzed:!!game.analysis?.length,
@@ -300,7 +313,7 @@ function lichessRow(game, user) {
   };
 }
 
-const cacheName = 'trait.rapid.v1';
+const cacheName = 'trait.'+speed+'.v1';
 const cooldownName = 'trait.retry';
 let retryAt = 0;
 
@@ -324,7 +337,13 @@ async function startSync(carnet, key) {
   const games = new Map(carnet.games.map(g => [g.id,g]));
   const show = () => {
     carnet.games = [...games.values()].sort((a,b) => Date.parse(b.date)-Date.parse(a.date));
+    if(blitz) carnet.games=carnet.games.slice(0,200);
     render(carnet);
+    if(blitz) {
+      find('#batch').hidden=true;
+      if(!carnet.games.length) find('#message').textContent='Aucun blitz chargé.';
+      import('./progression.js?v=15').then(m=>m.batch(carnet.games,reviewCache));
+    }
     refreshBook(carnet.games);
   };
   async function update() {
@@ -345,7 +364,7 @@ async function startSync(carnet, key) {
     show();
     const before = games.size;
     // Récupérer aussi les coups absents du cache de la version précédente.
-    let cursor = Date.parse((carnet.games.filter(g => !g.moves?.length).at(-1) || carnet.games[0]).date);
+    let cursor = blitz ? 0 : Date.parse((carnet.games.filter(g => !g.moves?.length || !g.own).at(-1) || carnet.games[0]).date);
     while (true) {
       if (Date.now() < retryAt) {
         feedback.textContent = 'Limite Lichess atteinte. Réessaie après ' +
@@ -356,6 +375,12 @@ async function startSync(carnet, key) {
       const last = cursor;
       const query = new URLSearchParams({since:last-3600000, max:500, sort:'dateAsc',
         perfType:'rapid',rated:true,finished:true,ongoing:false,opening:true,evals:true,moves:true});
+      if(blitz) {
+        query.delete('since');
+        query.set('sort','dateDesc');
+        query.set('max','200');
+        query.set('perfType','blitz');
+      }
       const url = 'https://lichess.org/api/games/user/' + encodeURIComponent(carnet.user);
       const response = await fetch(url + '?' + query, {
         headers:{Accept:'application/x-ndjson'},credentials:'omit',
@@ -370,12 +395,16 @@ async function startSync(carnet, key) {
       const rows = (await response.text()).split('\n').filter(line => line.trim())
         .map(line => lichessRow(JSON.parse(line),carnet.user));
       for (const row of rows) {
-        if (!row) continue;
+        if (!row || (blitz && !row.moves?.length)) continue;
         const old = games.get(row.id);
         row.moves ||= old?.moves;
         row.analyzed ||= !!old?.analyzed;
         row.opening ||= old?.opening;
         games.set(row.id,row);
+      }
+      if(blitz && !games.size) {
+        feedback.textContent='Aucun blitz classé reçu de Lichess.';
+        return;
       }
       if (rows.length < 500) carnet.updated = new Date().toISOString();
       show();
@@ -384,7 +413,7 @@ async function startSync(carnet, key) {
       if (rows.length < 500) {
         const n = games.size-before;
         feedback.textContent = (n ? '+' + n + (n===1 ? ' partie' : ' parties') : 'À jour') +
-          ' · Rapides classées' + (stored ? '' : ' · Sauvegarde locale indisponible');
+          (blitz?' · '+carnet.games.length+' blitz classés':' · Rapides classées') + (stored ? '' : ' · Sauvegarde locale indisponible');
         return;
       }
       cursor = Math.max(...rows.filter(Boolean).map(row => Date.parse(row.date)));
@@ -394,6 +423,7 @@ async function startSync(carnet, key) {
   async function refresh() {
     if (button.disabled) return;
     button.disabled = input.disabled = true;
+    find('#batch button').disabled=true;
     feedback.textContent = 'Synchronisation avec Lichess…';
     try {
       if (navigator.locks) await navigator.locks.request('trait.lichess', update);
@@ -403,9 +433,35 @@ async function startSync(carnet, key) {
       feedback.textContent = 'Synchronisation impossible' + status + '. Parties conservées. Réessaie plus tard.';
     } finally {
       button.disabled = input.disabled = false;
+      find('#batch button').disabled=false;
     }
   }
   find('#updates').hidden = false;
+  if(blitz) {
+    find('.picker').firstChild.textContent='Importer un PGN de blitz';
+    input.onchange=async()=>{
+      if(!input.files.length) return;
+      input.disabled=button.disabled=true;
+      try {
+        const {Chess}=await import('./engine/chess.js');
+        const rows=readExport(await input.files[0].text(),carnet.user).games.slice(0,200);
+        for(const row of rows) {
+          const board=new Chess();
+          board.loadPgn(row.pgn);
+          row.moves=board.history();
+          delete row.pgn;
+          if(!row.moves.length || !Number.isFinite(Date.parse(row.date))) throw Error();
+        }
+        for(const row of rows) games.set(row.id,row);
+        carnet.updated=new Date().toISOString();
+        show();
+        feedback.textContent=carnet.games.length+' blitz classés · PGN';
+        try { await saveCache(key,carnet); } catch { feedback.textContent+=' · Stockage indisponible'; }
+      } catch {
+        feedback.textContent='Vérifie le PGN de blitz classés de '+carnet.user+'.';
+      } finally { input.value=''; input.disabled=button.disabled=false; }
+    };
+  }
   button.onclick = refresh;
   await refresh();
 }
@@ -448,7 +504,7 @@ function displayStudy({totals,stats,motifs,reviews}, games) {
       const move = (1+Math.floor(item.i/2))+(item.i%2?'… ':'. ')+item.played;
       const button = add('button',game.opponent+' · '+move+' → '+item.best,group);
       button.onclick = async () => {
-        const module = await import('./review.js?v=14');
+        const module = await import('./review.js?v=15');
         const snapshot = await reviewCache.read();
         snapshot[game.id] = reviews[game.id];
         await module.openGame(game,{read:async()=>snapshot, write:reviewCache.write},item.i);
@@ -459,6 +515,6 @@ function displayStudy({totals,stats,motifs,reviews}, games) {
 }
 
 find('#freeBoard').onclick = async () => {
-  const {freeBoard} = await import('./review.js?v=14');
+  const {freeBoard} = await import('./review.js?v=15');
   freeBoard();
 };
