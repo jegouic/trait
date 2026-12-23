@@ -1,4 +1,4 @@
-import {classify,explain} from './tactics.js?v=8';
+import {classify,explain} from './tactics.js?v=9';
 import {Chess} from './engine/chess.js';
 
 const el = id => document.getElementById(id);
@@ -295,7 +295,7 @@ function liveEngine(onScore, onFailure) {
   };
 }
 
-function explore(prefix, flipped, free=false, lesson=null) {
+function explore(prefix, flipped, free=false, lesson=null, attempt=null) {
   const dialog = el('study'), board = el('board'), chess = new Chess();
   for (const move of prefix) chess.move(move);
   const local = [], future = lesson ? lesson.line.map(lan=>({lan})).reverse() : [];
@@ -305,7 +305,7 @@ function explore(prefix, flipped, free=false, lesson=null) {
   const events = new AbortController();
   const listen = (element,type,fn) => element.addEventListener(type,fn,{signal:events.signal});
   dialog.classList.add('exploring');
-  el('live').hidden = false;
+  el('live').hidden = !!attempt;
   el('explore').hidden = free;
   el('explore').textContent = 'Retour à la partie';
   const help = 'Touche une pièce puis sa destination, ou fais-la glisser.';
@@ -342,10 +342,10 @@ function explore(prefix, flipped, free=false, lesson=null) {
     el('variation').textContent = 'Ferme puis rouvre l’échiquier pour réessayer.';
   }
   let worker;
-  try { worker = liveEngine(showInfo,fail); } catch { fail(); }
+  if (!attempt) try { worker = liveEngine(showInfo,fail); } catch { fail(); }
   function paint() {
     const history = chess.history({verbose:true});
-    draw(chess.fen(),history.at(-1),flipped);
+    draw(chess.fen(),attempt ? null : history.at(-1),flipped);
     if (!selected) return;
     const targets = new Set(chess.moves({square:selected,verbose:true}).map(m=>m.to));
     for (const cell of board.children) {
@@ -357,6 +357,7 @@ function explore(prefix, flipped, free=false, lesson=null) {
     selected = promotion = best = press = null;
     el('promotion').hidden = true;
     paint();
+    if (attempt) return;
     el('undo').disabled = el('resetLine').disabled = !local.length;
     el('redo').disabled = !future.length;
     el('redo').textContent = lesson ? 'Coup suivant →' : 'Rétablir';
@@ -392,6 +393,7 @@ function explore(prefix, flipped, free=false, lesson=null) {
   }
   function play(move) {
     const actual=chess.move(move);
+    if (attempt) return attempt(actual);
     local.push(actual);
     if (lesson && future.at(-1)?.lan===actual.lan) future.pop();
     else {
@@ -474,6 +476,7 @@ function explore(prefix, flipped, free=false, lesson=null) {
       if (e.key==='ArrowRight') el('redo').click();
     },
     dispose() {
+      el("promotion").hidden = true;
       events.abort();
       worker?.dispose();
       dialog.classList.remove('exploring');
@@ -494,3 +497,9 @@ export function freeBoard() {
   dialog.onclose = live.dispose;
   dialog.showModal();
 }
+
+
+export function blindBoard(prefix,flipped,attempt) {
+  return explore(prefix,flipped,true,null,attempt);
+}
+export {draw, french};

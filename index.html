@@ -3,8 +3,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Trait</title>
-<link rel="stylesheet" href="style.css?v=8">
-<script defer src="app.js?v=8"></script>
+<link rel="stylesheet" href="style.css?v=9">
+<script defer src="app.js?v=9"></script>
 <header><nav><strong><span>♞</span> <b id="brand"></b></strong>
 <a href="#bilan">Vue d’ensemble</a><a href="#parties">Mes parties</a>
 <span id="user"></span></nav></header>
@@ -40,6 +40,12 @@
 <div id="reader" hidden><label class="picker">Ouvrir un PGN Lichess<input type="file" accept=".pgn" hidden></label> <span>Lecture sur cet appareil uniquement</span></div>
 <section id="stats"></section>
 <section id="openings"></section>
+<section id="training" hidden>
+<div><small>Entraînement</small><h2>Problèmes à l’aveugle</h2>
+<p id="drillStats"></p></div>
+<div><button id="practice">Commencer une série de 5</button>
+<button id="retryDrills" hidden>Reprendre mes difficultés</button></div>
+</section>
 <section id="tactics" hidden></section>
 <section id="repertoire" hidden></section>
 <section id="trends" hidden></section>
@@ -61,17 +67,32 @@
 <div>
 <button id="explore">Explorer cette position</button>
 <div id="board" aria-label="Échiquier"></div>
+<div id="promotion" hidden>Promotion
+<button value="q">Dame</button><button value="r">Tour</button><button value="b">Fou</button><button value="n">Cavalier</button>
+</div>
 <div class="steps"><button id="first" aria-label="Début">|←</button><button id="back" aria-label="Précédent">←</button><output id="ply"></output><button id="next" aria-label="Suivant">→</button><button id="last" aria-label="Fin">→|</button></div>
 </div>
+<section id="drill" hidden>
+<small id="drillCount"></small>
+<h2 id="drillHeading" role="status"></h2>
+<div id="question"><p>Trouve le meilleur coup. Touche une pièce puis sa destination, ou fais-la glisser.</p>
+<button id="reveal">Voir la solution</button></div>
+<div id="correction" hidden>
+<p id="answer"></p>
+<div id="explanation"><b id="theme"></b><p id="rationale"></p></div>
+<div class="controls"><button id="goodLine">Solution</button><button id="badLine">Coup de partie</button></div>
+<p id="drillLine"></p>
+<div class="controls"><button id="rewind">Départ</button><button id="prevStep">← Précédent</button><button id="nextStep">Suivant →</button></div>
+<button id="advance"></button>
+</div>
+<p id="storageNotice"></p>
+</section>
 <section id="live" hidden>
 <small>Stockfish 17.1 Lite · en direct</small>
 <h2 id="turn"></h2>
 <div class="evaluation"><b id="score"></b><span id="depth"></span></div>
 <div class="balance"><div id="balance"></div></div>
 <p>Avantage blanc si positif, noir si négatif.</p>
-<div id="promotion" hidden>Promotion
-<button value="q">Dame</button><button value="r">Tour</button><button value="b">Fou</button><button value="n">Cavalier</button>
-</div>
 <button id="playBest" disabled>Calcul en cours…</button>
 <p id="variation"></p>
 <div class="controls"><button id="undo">Annuler</button><button id="redo">Rétablir</button><button id="resetLine">Revenir au départ</button><button id="flip">Retourner</button></div>

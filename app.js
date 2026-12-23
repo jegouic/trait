@@ -73,7 +73,7 @@ function render({user, updated, games}) {
       review.onclick = async () => {
         review.disabled = true;
         try {
-          const module = await import('./review.js?v=8');
+          const module = await import('./review.js?v=9');
           await module.openGame(game, game.pgn ? null : reviewCache);
         } catch { review.textContent = 'Réessayer'; }
         finally { review.disabled = false; }
@@ -150,6 +150,7 @@ function localReader() {
       find('#repertoire').hidden = true;
       find('#trends').hidden = true;
       find('#tactics').hidden = true;
+      find('#training').hidden = true;
       render(data);
       find('#sync').textContent = 'Fichier local · À rouvrir après actualisation';
     } catch {
@@ -165,9 +166,9 @@ async function refreshBook(games) {
   currentGames = games;
   const revision = ++generation;
   try {
-    const module = await import('./repertoire.js?v=8');
+    const module = await import('./repertoire.js?v=9');
     const reviews = await reviewCache.read();
-    const {displayTactics} = await import('./tactics.js?v=8');
+    const {displayTactics} = await import('./tactics.js?v=9');
     if (revision===generation) displayTactics(games,reviews,reviewCache);
     if (revision===generation) module.displayRepertoire(games,openingBook,reviews,reviewCache);
   } catch {
@@ -242,7 +243,11 @@ async function personalReader() {
       };
       for (const id of Object.keys(await reviewCache.read())) reviewed.add(id);
       render(carnet);
-      if (study) displayStudy(study, carnet.games);
+      if (study) {
+        displayStudy(study, carnet.games);
+        import('./practice.js?v=9').then(module=>module.setupPractice(base,key,saveCache))
+          .catch(()=>{ find('#training').hidden=false; find('#training').textContent='Exercices indisponibles. Recharge la page.'; });
+      }
       find('#sync').textContent = 'Carnet personnel · Export du 22 décembre 2026';
       if (!saved && find('#remember').checked) {
         try { localStorage.setItem(memory,btoa(String.fromCharCode(...raw))); }
@@ -439,7 +444,7 @@ function displayStudy({totals,stats,motifs,reviews}, games) {
       const move = (1+Math.floor(item.i/2))+(item.i%2?'… ':'. ')+item.played;
       const button = add('button',game.opponent+' · '+move+' → '+item.best,group);
       button.onclick = async () => {
-        const module = await import('./review.js?v=8');
+        const module = await import('./review.js?v=9');
         const snapshot = await reviewCache.read();
         snapshot[game.id] = reviews[game.id];
         await module.openGame(game,{read:async()=>snapshot, write:reviewCache.write},item.i);
@@ -450,6 +455,6 @@ function displayStudy({totals,stats,motifs,reviews}, games) {
 }
 
 find('#freeBoard').onclick = async () => {
-  const {freeBoard} = await import('./review.js?v=8');
+  const {freeBoard} = await import('./review.js?v=9');
   freeBoard();
 };

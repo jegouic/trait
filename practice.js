@@ -1,0 +1,163 @@
+import {Chess} from './engine/chess.js';
+import {blindBoard,draw,french} from './review.js?v=9';
+
+const el=id=>document.getElementById(id);
+const storage='trait.practice.v1';
+
+export function makeDeck(reviews) {
+  const unique=new Map();
+  for (const review of Object.values(reviews)) {
+    for (const item of review.tactics || []) {
+      if (!item.solution?.length || !item.mistake?.length) continue;
+      const prefix=review.line.split(' ').slice(0,item.ply);
+      const board=new Chess();
+      for (const move of prefix) board.move(move);
+      const fen=board.fen();
+      const position=fen.split(' ').slice(0,4).join(' ');
+      if (!unique.has(position)) unique.set(position,{
+        item, prefix, fen, flipped:board.turn()==='b', id:item.id+'-'+item.ply
+      });
+    }
+  }
+  return [...unique.values()];
+}
+
+export function selectSeries(deck,history,retry=false) {
+  const rows=deck.filter(x=>!retry || history[x.id]?.retry);
+  for (let i=rows.length-1;i>0;i--) {
+    const j=Math.floor(Math.random()*(i+1));
+    [rows[i],rows[j]]=[rows[j],rows[i]];
+  }
+  rows.sort((a,b)=>(history[a.id]?.time||0)-(history[b.id]?.time||0));
+  return rows.slice(0,5);
+}
+
+export function matches(move,item) {
+  return !!move && (move.lan===item.solution[0] || move.san.endsWith('#'));
+}
+
+export async function setupPractice(reviews,key,save) {
+  const deck=makeDeck(reviews);
+  if (!deck.length) return;
+  let history={}, writing=Promise.resolve();
+  try {
+    const data=localStorage.getItem(storage);
+    if (data) {
+      const bytes=Uint8Array.from(atob(data),c=>c.charCodeAt(0));
+      const clear=await crypto.subtle.decrypt({name:'AES-GCM',iv:bytes.slice(0,12)},key,bytes.slice(12));
+      history=JSON.parse(new TextDecoder().decode(clear));
+    }
+  } catch { el('storageNotice').textContent='Historique local indisponible.'; }
+  function update() {
+    const done=deck.filter(x=>history[x.id]).length;
+    const retry=deck.filter(x=>history[x.id]?.retry).length;
+    el('drillStats').textContent=deck.length+' positions issues de tes parties · '+done+' vues · '+retry+' à revoir';
+    el('retryDrills').hidden=!retry;
+  }
+  function record(id,correct) {
+    history[id]={retry:!correct,time:Date.now()};
+    update();
+    writing=writing.then(()=>save(key,history,storage)).catch(()=>{
+      el('storageNotice').textContent='Progression conservée uniquement pour cette session.';
+    });
+  }
+  el('training').hidden=false;
+  update();
+  el('practice').onclick=()=>start(selectSeries(deck,history),record);
+  el('retryDrills').onclick=()=>start(selectSeries(deck,history,true),record);
+}
+
+function start(series,record) {
+  const dialog=el('study');
+  if (dialog.open || !series.length) return;
+  let index=0, found=0, input, answered=false;
+  const clearInput=()=>{
+    input?.dispose();
+    input=null;
+    el('explore').hidden=true;
+  };
+  function ask() {
+    answered=false;
+    const problem=series[index];
+    el('duel').textContent='Problème à l’aveugle';
+    el('drillCount').textContent='Position '+(index+1)+' sur '+series.length;
+    el('drillHeading').textContent=problem.flipped?'Aux noirs de jouer':'Aux blancs de jouer';
+    el('question').hidden=false;
+    el('correction').hidden=true;
+    input=blindBoard(problem.prefix,problem.flipped,answer);
+    el('reveal').onclick=()=>answer(null);
+    dialog.scrollTop=0;
+  }
+  function answer(move) {
+    if (answered) return;
+    answered=true;
+    clearInput();
+    const {item,fen,flipped,id}=series[index];
+    const hit=matches(move,item);
+    if (hit) found++;
+    record(id,hit);
+    el('question').hidden=true;
+    el('correction').hidden=false;
+    el('drillHeading').textContent=hit?'Bien joué !':move?'Un autre coup à étudier':'Solution';
+    const prompt=move?'Tu as joué '+french(move.san)+'. ':'';
+    el('answer').textContent=prompt+'Stockfish propose '+item.best+'. En partie, tu avais joué '+item.played+'.';
+    el('theme').textContent=item.title+' · '+(item.defend?'Menace à éviter':'Occasion manquée');
+    el('rationale').textContent=(item.defend?'Dans la variante « Coup de partie », voici la menace que tu as laissée. ':'')+item.why;
+    const last=index===series.length-1;
+    el('advance').textContent=last?'Terminer · '+found+'/'+series.length+' trouvés':'Problème suivant';
+    el('advance').onclick=()=>{
+      if (last) dialog.close();
+      else { index++; ask(); }
+    };
+    let line, step;
+    function show(n) {
+      step=Math.max(0,Math.min(n,line.length));
+      const board=new Chess(fen);
+      let current;
+      const moves=line.map((uci,i)=>{
+        const m=board.move(uci);
+        if (i===step-1) current=m;
+        return french(m.san);
+      });
+      draw(current?.after || fen,current,flipped);
+      el('drillLine').replaceChildren();
+      el('drillLine').append((line===item.mistake?'Coup de partie':'Solution')+' · ');
+      moves.forEach((san,i)=>{
+        const token=document.createElement(i===step-1?'b':'span');
+        token.textContent=san+' ';
+        el('drillLine').append(token);
+      });
+      el('rewind').disabled=el('prevStep').disabled=step===0;
+      el('nextStep').disabled=step===line.length;
+    }
+    function choose(bad) {
+      line=bad?item.mistake:item.solution;
+      el('goodLine').setAttribute('aria-pressed',String(!bad));
+      el('badLine').setAttribute('aria-pressed',String(bad));
+      show(1);
+    }
+    el('goodLine').onclick=()=>choose(false);
+    el('badLine').onclick=()=>choose(true);
+    el('rewind').onclick=()=>show(0);
+    el('prevStep').onclick=()=>show(step-1);
+    el('nextStep').onclick=()=>show(step+1);
+    choose(false);
+  }
+  dialog.classList.add('practicing');
+  el('drill').hidden=false;
+  el('leave').onclick=()=>dialog.close();
+  dialog.onkeydown=e=>{
+    if (!answered) return;
+    if (e.key==='ArrowRight') el('nextStep').click();
+    if (e.key==='ArrowLeft') el('prevStep').click();
+  };
+  dialog.onclose=()=>{
+    clearInput();
+    el('explore').hidden=false;
+    dialog.classList.remove('practicing');
+    el('drill').hidden=true;
+    dialog.onkeydown=null;
+  };
+  ask();
+  dialog.showModal();
+}
