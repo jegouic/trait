@@ -1,6 +1,6 @@
 // Nouveau nom à chaque publication pour mettre à jour le lot hors ligne en une fois.
 const prefix='trait-shell-'+self.registration.scope+'-';
-const cacheName=prefix+'20';
+const cacheName=prefix+'20.1';
 const root=new URL(self.registration.scope);
 const files=[
   'index.html','manifest.webmanifest','interface.js?v=20','install.js?v=20','app.js?v=20','style.css?v=20',
