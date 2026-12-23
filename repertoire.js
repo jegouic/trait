@@ -126,7 +126,7 @@ export function displayRepertoire(games,book,reviews,cache) {
         const open=add(row,'button','Voir la position');
         open.onclick=async()=>{
           const entry=m.entries[examples.selectedIndex];
-          const module=await import('./review.js?v=11');
+          const module=await import('./review.js?v=12');
           const note = g.best ? 'Ouverture · profondeur ' + g.depth + ' · ' + g.best + ' recommandé. ' + (m.estimate ? '' : desc) : '';
           await module.openGame(entry.game,cache,entry.ply,note);
         };

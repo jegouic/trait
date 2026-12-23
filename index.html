@@ -3,8 +3,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Trait</title>
-<link rel="stylesheet" href="style.css?v=11">
-<script defer src="app.js?v=11"></script>
+<link rel="stylesheet" href="style.css?v=12">
+<script defer src="app.js?v=12"></script>
 <header><nav><strong><span>♞</span> <b id="brand"></b></strong>
 <a href="#bilan">Vue d’ensemble</a><a href="#parties">Mes parties</a>
 <span id="user"></span></nav></header>
@@ -43,9 +43,19 @@
 <section id="training" hidden>
 <div><small>Entraînement · FSRS 6</small><h2>Problèmes à l’aveugle</h2>
 <p id="drillStats"></p><p id="dueStats" role="status"></p>
+<p id="syncStatus" role="status">Progression locale</p>
+<details id="cloud" hidden><summary>Synchroniser mes révisions</summary>
+<p>Renseigne ces deux champs une fois par appareil. Seules tes révisions chiffrées seront envoyées.</p>
+<label>URL du projet<input id="projectUrl" type="url" placeholder="https://….supabase.co"></label>
+<label>Clé publique<input id="publicKey" placeholder="sb_publishable_…" autocomplete="off"></label>
+<p>Premier appareil uniquement · Copie le script puis exécute-le dans <a href="https://supabase.com/dashboard/projects" target="_blank" rel="noopener noreferrer">Supabase → SQL Editor</a>.</p>
+<button id="copySql">Copier le script SQL</button>
+<textarea id="sqlText" readonly hidden aria-label="Script SQL"></textarea>
+<button id="connectCloud">Synchroniser maintenant</button>
+<button id="disconnectCloud">Désactiver sur cet appareil</button></details>
 <details id="fsrsHelp"><summary>Comment fonctionne la révision ?</summary>
 <p>Les positions dues passent avant les nouvelles. FSRS vise 90 % de mémorisation. Une réussite donne « Bien », une autre réponse ou une solution révélée donne « À revoir ». Ajuste la note après le coup si besoin. Reprendre tes difficultés avant la date prévue compte aussi comme une révision.</p>
-<p>La progression chiffrée reste dans ce navigateur. Les anciennes tentatives sont reprises à partir du dernier résultat connu par position.</p>
+<p>La progression est chiffrée sur cet appareil et, si tu actives la synchronisation, sur Supabase. Les anciennes tentatives sont reprises à partir du dernier résultat connu par position.</p>
 <a href="fsrs/ts-fsrs-LICENSE.txt">ts-fsrs</a> · <a href="fsrs/srs-kit-LICENSE.txt">srs-kit</a></details></div>
 <div><button id="practice">Commencer une série de 5</button>
 <button id="retryDrills" hidden>Reprendre mes difficultés</button></div>

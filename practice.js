@@ -1,5 +1,6 @@
+import {merge,replay,setupCloud} from './sync.js?v=12';
 import {Chess} from './engine/chess.js';
-import {blindBoard,draw,french} from './review.js?v=11';
+import {blindBoard,draw,french} from './review.js?v=12';
 
 const el=id=>document.getElementById(id);
 import {fsrs,createEmptyCard,Rating} from './fsrs/fsrs.js';
@@ -75,27 +76,29 @@ export function matches(move,item) {
   return !!move && (move.lan===item.solution[0] || move.san.endsWith('#'));
 }
 
-export async function setupPractice(reviews,key,save) {
+export async function setupPractice(reviews,key,save,raw) {
   const deck=makeDeck(reviews);
   if (!deck.length) return;
-  let history={}, writing=Promise.resolve(), writable=true, timer;
+  let log={base:{},events:{}}, notify=()=>{}, history={}, writing=Promise.resolve(), writable=true, timer;
   function warn(message) {
     el('storageNotice').textContent=message;
   }
   function persist() {
     if (!writable) return;
-    const snapshot={...history};
-    writing=writing.then(()=>save(key,snapshot,storage)).catch(()=>{
+    const snapshot=structuredClone(log);
+    writing=writing.then(()=>save(key,snapshot,'trait.practice.fsrs.v2')).catch(()=>{
       warn('Progression conservée uniquement pour cette session.');
     });
   }
   try {
-    const current=localStorage.getItem(storage);
-    const data=current ?? localStorage.getItem(legacy);
+    const current=localStorage.getItem("trait.practice.fsrs.v2");
+    const data=current ?? localStorage.getItem(storage) ?? localStorage.getItem(legacy);
     if (data) {
       const bytes=Uint8Array.from(atob(data),c=>c.charCodeAt(0));
       const clear=await crypto.subtle.decrypt({name:'AES-GCM',iv:bytes.slice(0,12)},key,bytes.slice(12));
-      history=migrate(JSON.parse(new TextDecoder().decode(clear)));
+      const value=JSON.parse(new TextDecoder().decode(clear));
+      log=current ? value : {base:migrate(value),events:{}};
+      history=replay(log,schedule);
       if (!current) persist();
     }
   } catch {
@@ -122,9 +125,13 @@ export async function setupPractice(reviews,key,save) {
     const previous=history[id], time=Date.now();
     const controls=el('grades').querySelector('div');
     controls.replaceChildren();
+    const uid=crypto.randomUUID();
+    let revision=0;
     function choose(grade) {
-      const row=schedule(previous,grade,time);
-      history[id]=row;
+      log.events[uid]={id,time,grade,revision:++revision};
+      history=replay(log,schedule);
+      const row=history[id];
+      notify();
       for (const button of controls.children) button.setAttribute('aria-pressed',String(+button.value===grade));
       el('nextDue').textContent='Prochaine révision le '+when(row.card.due);
       update();
@@ -143,6 +150,17 @@ export async function setupPractice(reviews,key,save) {
     choose(correct?Rating.Good:Rating.Again);
   }
   el('training').hidden=false;
+  if(writable && raw) {
+    notify=setupCloud(raw,key,()=>log,remote=>{
+      const merged=merge(remote,log);
+      const next=replay(merged,schedule);
+      log=merged;
+      history=next;
+      persist();
+      update();
+    });
+    el('cloud').hidden=false;
+  }
   update();
   document.addEventListener('visibilitychange',()=>{ if (!document.hidden) update(); });
   el('practice').onclick=()=>start(selectSeries(deck,history),record);
