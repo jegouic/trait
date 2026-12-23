@@ -60,7 +60,7 @@ function render({user, updated, games}) {
   const form = find('#parties form');
   function filter() {
     const f = Object.fromEntries(new FormData(form));
-    const body = find('tbody');
+    const body = find('#parties tbody');
     body.replaceChildren();
     for (const game of games) {
       const day = game.date?.slice(0,10);
@@ -76,7 +76,7 @@ function render({user, updated, games}) {
       review.onclick = async () => {
         review.disabled = true;
         try {
-          const module = await import('./review.js?v=17');
+          const module = await import('./review.js?v=19');
           await module.openGame(game, game.pgn ? null : reviewCache);
         } catch { review.textContent = 'Réessayer'; }
         finally { review.disabled = false; }
@@ -173,12 +173,12 @@ async function refreshBook(games) {
   currentGames = games;
   const revision = ++generation;
   try {
-    const module = await import('./repertoire.js?v=17');
+    const module = await import('./repertoire.js?v=19');
     const reviews = await reviewCache.read();
-    const {progress}=await import('./progression.js?v=17');
+    const {progress}=await import('./progression.js?v=19');
     if(revision===generation) progress(games,reviews,blitz,coach);
-    const {displayTactics} = await import('./tactics.js?v=17');
-    const {displayBrilliance}=await import('./brilliance.js?v=17');
+    const {displayTactics} = await import('./tactics.js?v=19');
+    const {displayBrilliance}=await import('./brilliance.js?v=19');
     if (revision===generation) displayBrilliance(games,reviews,reviewCache);
     if (revision===generation) displayTactics(games,reviews,reviewCache);
     if (revision===generation) module.displayRepertoire(games,openingBook,reviews,reviewCache);
@@ -238,7 +238,7 @@ async function personalReader() {
       const base = study?.reviews || {};
       async function loadReviews(name,base) {
           try {
-            const {archive}=await import('./history.js?v=17');
+            const {archive}=await import('./history.js?v=19');
             const bytes = await archive(name).catch(()=>null) || Uint8Array.from(atob(localStorage.getItem(name)), c => c.charCodeAt(0));
             const clear = await crypto.subtle.decrypt({name:'AES-GCM',iv:bytes.slice(0,12)}, key, bytes.slice(12));
             const all = {...base, ...JSON.parse(new TextDecoder().decode(clear))};
@@ -268,14 +268,12 @@ async function personalReader() {
       const otherName=blitz?'trait.stockfish.v1':'trait.stockfish.blitz.v1';
       const otherReviews=await loadReviews(otherName,blitz?originalReviews:{});
       try {
-        const {createCoach}=await import('./coach.js?v=17');
+        const {createCoach}=await import('./coach.js?v=19');
         coach=createCoach(blitz,reviewCache);
       } catch {
         find('#coach').hidden=false;
         find('#coach').textContent='Bilan indisponible. Recharge la page.';
       }
-      import('./practice.js?v=17').then(module=>module.setupPractice(originalReviews,key,saveCache,raw,coach,blitz))
-        .catch(()=>{ find('#training').hidden=false; find('#training').textContent='Exercices indisponibles. Recharge la page.'; });
       find('#sync').textContent = 'Carnet personnel · Export du 22 décembre 2026';
       if (!saved && find('#remember').checked) {
         try { localStorage.setItem(memory,btoa(String.fromCharCode(...raw))); }
@@ -287,7 +285,10 @@ async function personalReader() {
       find('#lock').hidden = false;
       localReader();
       find('#message').textContent = '';
-      startSync(carnet,key,originalGames,otherReviews);
+      const library=await startSync(carnet,key,originalGames,otherReviews);
+      import('./practice.js?v=19').then(module=>module.setupPractice(originalReviews,key,saveCache,raw,coach,blitz,library))
+        .catch(()=>{ find('#training').hidden=false; find('#training').textContent='Exercices indisponibles. Recharge la page.'; });
+
     } catch (error) {
       if (saved && error.name === 'OperationError') forget();
       notice.textContent = error.name === 'OperationError' ?
@@ -312,9 +313,9 @@ function lichessRow(game, user) {
   if (!['rapid','blitz'].includes(game.speed) || (game.variant && game.variant!=='standard') ||
       ['started','created','aborted','noStart'].includes(game.status)) return null;
   const side = ['white','black'].find(s =>
-    game.players[s].user?.name?.toLowerCase() === user.toLowerCase());
-  if (!side || !/^[a-zA-Z0-9]{8}$/.test(game.id)) throw Error('Format inattendu');
-  const opponent = game.players[side === 'white' ? 'black' : 'white'];
+    [game.players?.[s]?.user?.name,game.players?.[s]?.user?.id].some(n=>n?.toLowerCase()===user.toLowerCase()));
+  if (!side || !/^[a-zA-Z0-9]{8}$/.test(game.id)) return null;
+  const opponent = game.players[side === 'white' ? 'black' : 'white'] || {};
   return {
     mode:game.speed,rated:game.rated,own:game.players[side].rating,diff:game.players[side].ratingDiff,id:game.id, date:new Date(game.createdAt).toISOString(), side,
     result:!game.winner ? 'Nulle' : game.winner === side ? 'Victoire' : 'Défaite',
@@ -336,7 +337,7 @@ async function saveCache(key, data, name = cacheName) {
   buffer.set(iv);
   buffer.set(new Uint8Array(encrypted),12);
   if(name.startsWith('trait.history.') || name===analysisName) {
-    const {archive}=await import('./history.js?v=17');
+    const {archive}=await import('./history.js?v=19');
     return archive(name,buffer);
   }
   let binary = '';
@@ -349,10 +350,11 @@ async function saveCache(key, data, name = cacheName) {
 async function startSync(carnet,key,originalGames,otherReviews) {
   const button = find('#refresh'), feedback = find('#feedback');
   const input = find('#reader input');
-  const {collect,monthsAgo,iso,archive,day}=await import('./history.js?v=17');
+  const {collect,monthsAgo,iso,archive,day,sharedGames}=await import('./history.js?v=19');
   const games=new Map(originalGames.map(g=>[g.id,{...g,mode:'rapid'}]));
   const name='trait.history.v2.'+carnet.user;
-  let cursor,stored=true;
+  let cursor,checkpoint,stored=true,writing=Promise.resolve();
+  const rebuild=find('#rebuild');
   const floor=()=>monthsAgo(Date.parse(iso(Date.now())),6);
   const visible=()=>{ const start=floor(); return [...games.values()].filter(g=>Date.parse(g.date)>=start); };
   const count=()=>{
@@ -365,9 +367,16 @@ async function startSync(carnet,key,originalGames,otherReviews) {
     coach?.other(sorted.filter(g=>g.mode!==speed),otherReviews);
     render(carnet);
     if(!carnet.games.length) find('#message').textContent='Aucune partie chargée pour cette cadence.';
-    import('./progression.js?v=17').then(m=>m.batch(carnet.games.filter(g=>g.moves?.length),reviewCache));
+    import('./progression.js?v=19').then(m=>m.batch(carnet.games.filter(g=>g.moves?.length),reviewCache));
     refreshBook(carnet.games);
   }
+  let initial=true,remoteUpdate=false;
+  const library=sharedGames(carnet.user,games,floor,async()=>{
+    remoteUpdate=true;
+    show();
+    if(!button.disabled) feedback.textContent='Historique récupéré · '+count();
+    await persist();
+  });
   async function restore() {
     for(const mode of ['rapid','blitz','shared']) {
       try {
@@ -376,56 +385,77 @@ async function startSync(carnet,key,originalGames,otherReviews) {
         const clear=await crypto.subtle.decrypt({name:'AES-GCM',iv:bytes.slice(0,12)},key,bytes.slice(12));
         const data=JSON.parse(new TextDecoder().decode(clear));
         if(data.user!==carnet.user) continue;
-        for(const row of data.games) games.set(row.id,{...games.get(row.id),...row,mode:row.mode||mode});
+        for(const row of data.games) {
+          // Un ancien PGN local a une date à la seconde, sans les millisecondes de l’API.
+          if(mode==='shared' && !data.format && !games.has(row.id) && !row.date?.includes('.')) row.localOnly=true;
+          games.set(row.id,{...games.get(row.id),...row,mode:row.mode||mode});
+        }
         if(mode==='shared') {
-          cursor=data.cursor;
+          cursor=data.format===3 ? data.cursor : undefined;
+          checkpoint=data.format===3 ? data.checkpoint : undefined;
           carnet.updated=data.updated;
         }
       } catch { if(mode==='shared') stored=false; }
     }
     show();
   }
-  async function persist() {
-    try {
-      await saveCache(key,{user:carnet.user,updated:carnet.updated,cursor,games:visible()},name);
-    } catch { stored=false; }
+  function persist() {
+    const snapshot={format:3,user:carnet.user,updated:carnet.updated,cursor,checkpoint,games:visible()};
+    writing=writing.then(()=>saveCache(key,snapshot,name)).catch(()=>{stored=false;});
+    return writing;
   }
-  async function update() {
-    await restore();
+  async function update(force) {
+    if(!initial) await restore();
+    initial=false;
     if(!navigator.onLine) {
       feedback.textContent='Hors connexion · '+count()+' sur cet appareil';
       return;
     }
     try { retryAt=Math.max(retryAt,Number(localStorage.getItem(cooldownName))||0); } catch {}
     if(Date.now()<retryAt) throw Error('HTTP 429');
+    if(force) checkpoint=cursor=undefined;
     const until=Date.now();
-    const since=Math.max(floor(),(cursor||0)-(carnet.updated?day:0));
+    const since=Math.max(floor(),(cursor||0)-day);
+    let first=true;
     feedback.textContent='Import sur six mois… '+count();
-    await collect(carnet.user,since,until,async(rows,next,done)=>{
-      for(const game of rows) {
-        const row=lichessRow(game,carnet.user);
-        if(!row) continue;
-        const old=games.get(row.id);
-        row.moves ||= old?.moves;
-        row.analyzed ||= !!old?.analyzed;
-        row.opening ||= old?.opening;
-        games.set(row.id,row);
-      }
-      cursor=next;
-      if(done) carnet.updated=new Date(until).toISOString();
-      await persist();
-      feedback.textContent=(done?'6 mois · ':'Import en cours · ')+count()+(stored?'':' · Stockage indisponible');
-    });
-    show();
+    // À la reprise, récupérer aussi les parties jouées depuis l’interruption.
+    const ranges=checkpoint && checkpoint.before>since && checkpoint.top<until ?
+      [[checkpoint.top,until],[since,checkpoint.before]]:[[since,until]];
+    for(const [low,high] of ranges) {
+      await collect(carnet.user,low,high,async(rows,next,done)=>{
+        for(const game of rows) {
+          const row=lichessRow(game,carnet.user);
+          if(!row) continue;
+          const old=games.get(row.id);
+          row.moves ||= old?.moves;
+          row.analyzed ||= !!old?.analyzed;
+          row.opening ||= old?.opening;
+          games.set(row.id,row);
+          if(!old || JSON.stringify(old)!==JSON.stringify(row)) library.dirty=true;
+        }
+        if(low===since) {
+          checkpoint=done?undefined:{before:next,top:until};
+          if(done) {
+            cursor=until;
+            carnet.updated=new Date(until).toISOString();
+          }
+        }
+        await persist();
+        if(first || done) show();
+        first=false;
+        const progress=done&&low===since?'6 mois':'Import en cours';
+        feedback.textContent=progress+' · '+count()+(stored?'':' · Stockage indisponible');
+      },true);
+    }
   }
-  async function refresh() {
+  async function refresh(force=false) {
     if (button.disabled) return;
-    button.disabled = input.disabled = true;
+    rebuild.disabled = button.disabled = input.disabled = true;
     find('#batch button').disabled=true;
     feedback.textContent = 'Synchronisation avec Lichess…';
     try {
-      if (navigator.locks) await navigator.locks.request('trait.lichess', update);
-      else await update();
+      if (navigator.locks) await navigator.locks.request('trait.lichess',()=>update(force));
+      else await update(force);
     } catch (error) {
       show();
       if(error.message==='HTTP 429') {
@@ -434,19 +464,26 @@ async function startSync(carnet,key,originalGames,otherReviews) {
         feedback.textContent='Limite Lichess · Réessaie après '+new Date(retryAt).toLocaleTimeString('fr-FR')+' · '+count();
         return;
       }
-      const status = /^HTTP \d+$/.test(error.message) ? ' (' + error.message + ')' : '';
-      feedback.textContent = 'Synchronisation impossible' + status + ' · Import incomplet · '+count();
+      const reason=/^HTTP [0-9]+$/.test(error.message)?error.message:
+        error.name==='TimeoutError'?'délai dépassé':
+        error.name==='SyntaxError'?'réponse illisible':
+        error.message==='Dates'?'dates inattendues':
+        error.message==='Pagination'?'lot incomplet':
+        error.name==='TypeError'?'connexion interrompue':error.name;
+      feedback.textContent='Lichess · '+reason+' · '+count()+(remoteUpdate?' après récupération':' sur cet appareil');
     } finally {
-      button.disabled = input.disabled = false;
+      rebuild.disabled = button.disabled = input.disabled = false;
+      if(navigator.onLine && library.dirty) library.notify?.();
       find('#batch button').disabled=false;
     }
   }
+  rebuild.disabled=button.disabled=input.disabled=true;
   find('#updates').hidden = false;
   {
     find('.picker').firstChild.textContent='Importer un PGN sur 6 mois';
     input.onchange=async()=>{
       if(!input.files.length) return;
-      input.disabled=button.disabled=true;
+      rebuild.disabled=input.disabled=button.disabled=true;
       try {
         const {Chess}=await import('./engine/chess.js');
         const rows=readExport(await input.files[0].text(),carnet.user).games.filter(row=>Date.parse(row.date)>=floor());
@@ -455,21 +492,26 @@ async function startSync(carnet,key,originalGames,otherReviews) {
           board.loadPgn(row.pgn);
           row.moves=board.history();
           delete row.pgn;
+          row.localOnly=true;
           if(!row.moves.length || !Number.isFinite(Date.parse(row.date))) throw Error();
         }
-        for(const row of rows) games.set(row.id,row);
+        for(const row of rows) if(!games.get(row.id)?.moves?.length) games.set(row.id,row);
         if(!rows.length) throw Error();
         show();
         await persist();
         feedback.textContent=count()+' · PGN'+(stored?'':' · Stockage indisponible');
       } catch {
         feedback.textContent='Vérifie le PGN des six derniers mois de '+carnet.user+'.';
-      } finally { input.value=''; input.disabled=button.disabled=false; }
+      } finally { input.value=''; rebuild.disabled=input.disabled=button.disabled=false; }
     };
   }
-  button.onclick = refresh;
-  window.addEventListener('online',refresh);
-  await refresh();
+  button.onclick=()=>refresh();
+  rebuild.onclick=()=>refresh(true);
+  window.addEventListener('online',()=>refresh());
+  await restore();
+  button.disabled=false;
+  refresh();
+  return library;
 }
 
 function displayStudy({totals,stats,motifs,reviews}, games) {
@@ -510,7 +552,7 @@ function displayStudy({totals,stats,motifs,reviews}, games) {
       const move = (1+Math.floor(item.i/2))+(item.i%2?'… ':'. ')+item.played;
       const button = add('button',game.opponent+' · '+move+' → '+item.best,group);
       button.onclick = async () => {
-        const module = await import('./review.js?v=17');
+        const module = await import('./review.js?v=19');
         const snapshot = await reviewCache.read();
         snapshot[game.id] = reviews[game.id];
         await module.openGame(game,{read:async()=>snapshot, write:reviewCache.write.bind(reviewCache)},item.i);
@@ -521,6 +563,6 @@ function displayStudy({totals,stats,motifs,reviews}, games) {
 }
 
 find('#freeBoard').onclick = async () => {
-  const {freeBoard} = await import('./review.js?v=17');
+  const {freeBoard} = await import('./review.js?v=19');
   freeBoard();
 };

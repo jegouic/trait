@@ -59,7 +59,7 @@ export function replay(log,schedule) {
 }
 
 const additionalData=enc.encode('trait.fsrs.cloud.v1');
-export async function sync(config,key,token,get,apply) {
+export async function sync(config,key,token,get,apply,library) {
   async function rpc(p_version=null,p_payload=null) {
     const res=await fetch(config.url+'/rest/v1/rpc/trait_sync',{
       method:'POST',headers:{apikey:config.api,'Content-Type':'application/json'},
@@ -72,33 +72,49 @@ export async function sync(config,key,token,get,apply) {
     }
     return res.json();
   }
-  let remote=await rpc();
+  let remote=await rpc(), history;
+  let shared=false;
   for(let i=0;i<5;i++) {
     if(!Number.isSafeInteger(remote.version)) throw Error('Version');
     let clear='';
     if(remote.payload) {
       const bytes=Uint8Array.from(atob(remote.payload),c=>c.charCodeAt(0));
       clear=new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',additionalData,iv:bytes.slice(0,12)},key,bytes.slice(12)));
-      apply(JSON.parse(clear));
+      const state=JSON.parse(clear);
+      apply(state);
+      history=state.history;
     } else if(remote.version!==0) throw Error('Missing payload');
-    const data=JSON.stringify(get());
-    if(data===clear) return;
+    if(library && typeof CompressionStream==='function' && typeof DecompressionStream==='function') {
+      await library.receive(history);
+      const snapshot=await library.snapshot();
+      // Conserver une marge pour le journal FSRS sous la limite SQL de 8 Mo.
+      if(snapshot.length<4800000) {
+        history=snapshot;
+        shared=true;
+      }
+    }
+    const data=JSON.stringify({...get(),history});
+    if(data===clear) return shared;
     const iv=crypto.getRandomValues(new Uint8Array(12));
     const cipher=await crypto.subtle.encrypt({name:'AES-GCM',additionalData,iv},key,enc.encode(data));
-    const payload=btoa(Array.from(new Uint8Array([...iv,...new Uint8Array(cipher)]),c=>String.fromCharCode(c)).join(''));
+    const bytes=new Uint8Array(cipher);
+    let binary=String.fromCharCode(...iv);
+    for(let i=0;i<bytes.length;i+=8192) binary+=String.fromCharCode(...bytes.subarray(i,i+8192));
+    const payload=btoa(binary);
     remote=await rpc(remote.version,payload);
-    if(remote.payload===payload) return;
+    if(remote.payload===payload) return shared;
   }
   throw Error('Conflict');
 }
 
-export function setupCloud(raw,key,get,apply) {
+export function setupCloud(raw,key,get,apply,library) {
   const el=id=>document.getElementById(id);
   const name='trait.supabase.v1',status=msg=>el('syncStatus').textContent=msg;
   const config={
     url:'https://klibwikaryebnskaiqwf.supabase.co',
     api:'sb_publishable_V3_DeYZjdd3eQR7Rhde62A_HBAm8Sj7'
   };
+  const historyStatus=message=>{if(library) el('sharedStatus').textContent=message;};
   const enabled=()=>localStorage.getItem(name)!=='disabled';
   let busy=false,pending=false,timer;
   function schedule() {
@@ -116,12 +132,14 @@ export function setupCloud(raw,key,get,apply) {
     try {
       if(!enabled()) return;
       status('Synchronisation…');
-      await sync(config,key,await tokenFor(raw,config.url),get,apply);
+      const shared=await sync(config,key,await tokenFor(raw,config.url),get,apply,library);
+      historyStatus(shared?'Supabase · '+library.size+' parties synchronisées sur les deux cadences':'Historique conservé sur cet appareil');
       el('sqlSetup').hidden=true;
       const log=get();
       const count=new Set([...Object.keys(log.base),...Object.values(log.events).map(e=>String(e.id))]).size;
       status('✓ Supabase · '+count+' position'+(count===1?' synchronisée':'s synchronisées')+' à '+new Date().toLocaleTimeString('fr-FR'));
     } catch (error) {
+      historyStatus('Historique Supabase en attente · '+(error.http?'HTTP '+error.http:'vérifie la connexion'));
       const missing=error.code==='PGRST202';
       el('sqlSetup').hidden=!missing;
       const reason=missing ? 'Fonction de synchronisation absente. Ouvre les instructions ci-dessous.' :
@@ -157,10 +175,12 @@ export function setupCloud(raw,key,get,apply) {
   el('disconnectCloud').onclick=()=>{
     if(busy) return;
     localStorage.setItem(name,'disabled');
+    historyStatus('Synchronisation Supabase désactivée');
     status('Synchronisation désactivée sur cet appareil.');
   };
+  if(library) library.notify=schedule;
   if(enabled()) run();
-  else status('Synchronisation désactivée sur cet appareil.');
+  else { status('Synchronisation désactivée sur cet appareil.'); historyStatus('Synchronisation Supabase désactivée'); }
   window.addEventListener('online',run);
   document.addEventListener('visibilitychange',()=>{if(!document.hidden) run();});
   return schedule;

@@ -1,5 +1,5 @@
-import {monthsAgo,periods,iso,day} from './history.js?v=17';
-import {findings,engine,scanGame} from './review.js?v=17';
+import {monthsAgo,periods,iso,day} from './history.js?v=19';
+import {findings,engine,scanGame} from './review.js?v=19';
 
 export function metrics(games,reviews) {
   let errors=0,blunders=0,total=0;
@@ -98,6 +98,7 @@ export function progress(games,reviews,blitz,coach) {
 }
 export function batch(games,cache) {
   const box=document.querySelector('#batch'), button=box.querySelector('button'), label=box.querySelector('span');
+  if(box.dataset.running) return;
   box.hidden=!games.length;
   if(!games.length) return;
   let session;
@@ -105,7 +106,8 @@ export function batch(games,cache) {
     if(session) {session.stop(); session=null; return;}
     const refresh=document.querySelector('#refresh');
     const input=document.querySelector('#reader input');
-    input.disabled=refresh.disabled=true;
+    box.dataset.running='yes';
+    document.querySelector('#rebuild').disabled=input.disabled=refresh.disabled=true;
     button.textContent='Pause';
     try {
       session=engine();
@@ -126,7 +128,8 @@ export function batch(games,cache) {
     } finally {
       session?.stop();
       session=null;
-      input.disabled=refresh.disabled=false;
+      delete box.dataset.running;
+      document.querySelector('#rebuild').disabled=input.disabled=refresh.disabled=false;
       button.textContent='Analyser les parties restantes';
     }
   };

@@ -1,13 +1,13 @@
 // Nouveau nom à chaque publication pour mettre à jour le lot hors ligne en une fois.
 const prefix='trait-shell-'+self.registration.scope+'-';
-const cacheName=prefix+'18';
+const cacheName=prefix+'19';
 const root=new URL(self.registration.scope);
 const files=[
-  'index.html','manifest.webmanifest','install.js?v=18','app.js?v=18','style.css?v=18',
+  'index.html','manifest.webmanifest','install.js?v=19','app.js?v=19','style.css?v=19',
   'icons/trait-180.png','icons/trait-192.png','icons/trait-512.png',
   'lora-latin-wght-normal.woff2','inter-latin-wght-normal.woff2',
   'engine/pieces.ttf','engine/chess.js','fsrs/fsrs.js','carnet.bin',
-  ...['review','practice','sync','brilliance','tactics','coach','progression','repertoire','history'].map(name=>name+'.js?v=17'),
+  ...['review','practice','sync','brilliance','tactics','coach','progression','repertoire','history'].map(name=>name+'.js?v=19'),
   ...['w','b'].flatMap(side=>[...'rnbqkp'].map(piece=>'pieces/'+side+piece+'.svg')),
   'engine/stockfish-17.1-lite-single-03e3232.js','engine/stockfish-17.1-lite-single-03e3232.wasm'
 ];

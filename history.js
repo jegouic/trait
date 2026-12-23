@@ -41,10 +41,10 @@ export async function archive(name,bytes) {
   });
 }
 
-export async function collect(user,since,until,onPage) {
-  const max=300;
+export async function collect(user,since,until,onPage,latest=false) {
+  let max=latest?40:300;
   while(since<=until) {
-    const query=new URLSearchParams({since,until,max,sort:'dateAsc',perfType:'rapid,blitz',
+    const query=new URLSearchParams({since,until,max,sort:latest?'dateDesc':'dateAsc',perfType:'rapid,blitz',
       finished:true,ongoing:false,opening:true,evals:true,moves:true});
     const response=await fetch('https://lichess.org/api/games/user/'+encodeURIComponent(user)+'?'+query,{
       headers:{Accept:'application/x-ndjson'},credentials:'omit',referrerPolicy:'no-referrer',
@@ -56,10 +56,65 @@ export async function collect(user,since,until,onPage) {
     const rows=(await response.text()).split('\n').filter(s=>s.trim()).map(s=>JSON.parse(s));
     if(rows.some(r=>!Number.isFinite(r.createdAt)||r.createdAt<since||r.createdAt>until)) throw Error('Dates');
     const done=rows.length<max;
+    if(latest) {
+      const next=done?null:Math.min(...rows.map(r=>r.createdAt));
+      if(!done && next>=until) throw Error('Pagination');
+      await onPage(rows,next,done);
+      if(done) return;
+      until=next;
+      max=300;
+      continue;
+    }
     const next=done?until:Math.max(...rows.map(r=>r.createdAt));
     if(!done && next<=since) throw Error('Pagination');
     await onPage(rows,next,done);
     if(done) return;
     since=next;
   }
+}
+
+// Dans le carnet Supabase, les parties restent distinctes du journal des révisions.
+// Les fichiers PGN ouverts en local ne quittent pas l'appareil.
+export function sharedGames(user,games,cutoff,changed) {
+  let lastText,lastPacked;
+  return {
+    async receive(packed) {
+      if(!packed || packed===lastPacked) return;
+      const bytes=Uint8Array.from(atob(packed),c=>c.charCodeAt(0));
+      const stream=new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'));
+      const text=await new Response(stream).text();
+      const data=JSON.parse(text);
+      if(data.user!==user || !Array.isArray(data.games)) throw Error('Carnet incompatible');
+      const start=cutoff();
+      let added=0;
+      for(const row of data.games) {
+        if(!/^[a-zA-Z0-9]{8}$/.test(row.id) || !['rapid','blitz'].includes(row.mode) ||
+           !['white','black'].includes(row.side) || !(Date.parse(row.date)>=start) || row.localOnly) continue;
+        const old=games.get(row.id);
+        if(!old || (!old.moves?.length && row.moves?.length && !old.localOnly)) {
+          games.set(row.id,row);
+          added++;
+        }
+      }
+      lastText=text;
+      lastPacked=packed;
+      if(added) await changed(added);
+    },
+    async snapshot() {
+      this.dirty=false;
+      const start=cutoff();
+      const rows=[...games.values()].filter(g=>!g.localOnly && Date.parse(g.date)>=start);
+      rows.sort((a,b)=>a.id<b.id?-1:a.id>b.id?1:0);
+      const text=JSON.stringify({user,games:rows});
+      this.size=rows.length;
+      if(text===lastText) return lastPacked;
+      const stream=new Blob([text]).stream().pipeThrough(new CompressionStream('gzip'));
+      const bytes=new Uint8Array(await new Response(stream).arrayBuffer());
+      let binary='';
+      for(let i=0;i<bytes.length;i+=8192) binary+=String.fromCharCode(...bytes.subarray(i,i+8192));
+      lastText=text;
+      lastPacked=btoa(binary);
+      return lastPacked;
+    }
+  };
 }

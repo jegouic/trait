@@ -9,9 +9,9 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" href="icons/trait-192.png">
 <link rel="apple-touch-icon" href="icons/trait-180.png">
-<script defer src="install.js?v=18"></script>
-<link rel="stylesheet" href="style.css?v=18">
-<script defer src="app.js?v=18"></script>
+<script defer src="install.js?v=19"></script>
+<link rel="stylesheet" href="style.css?v=19">
+<script defer src="app.js?v=19"></script>
 <header><nav><strong><span>♞</span> <b id="brand"></b></strong>
 <a href="#bilan">Vue d’ensemble</a><a href="#parties">Mes parties</a>
 <span id="user"></span></nav></header>
@@ -50,7 +50,7 @@
 </form><p id="notice" role="status"></p></section>
 <button id="lock" hidden>Verrouiller et oublier cet appareil</button>
 <div id="speeds" hidden><a href="?mode=rapid">Rapides</a><a href="?mode=blitz">Blitz</a></div>
-<section id="updates" hidden><button id="refresh">Actualiser mes parties</button><button id="freeBoard">Échiquier libre</button><span id="feedback" role="status"></span></section>
+<section id="updates" hidden><button id="refresh">Actualiser mes parties</button><button id="freeBoard">Échiquier libre</button><button id="rebuild">Réimporter les 6 mois</button><div><div id="feedback" role="status"></div><div id="sharedStatus" role="status"></div></div></section>
 <div id="reader" hidden><label class="picker">Ouvrir un PGN Lichess<input type="file" accept=".pgn" hidden></label> <span>Lecture sur cet appareil uniquement</span></div>
 <section id="stats"></section>
 <section id="trajectory" hidden>
@@ -94,7 +94,7 @@
 <div><small>Entraînement · FSRS 6</small><h2>Problèmes à l’aveugle</h2>
 <p id="drillStats"></p><p id="dueStats" role="status"></p>
 <p id="syncStatus" role="status">Progression locale</p>
-<details id="cloud" hidden><summary>Synchroniser mes révisions</summary>
+<details id="cloud" hidden><summary>Synchroniser mes parties et mes révisions</summary>
 <p>Trait sauvegarde tes résultats après chaque réponse et récupère tes révisions au déverrouillage. Les positions dues restent à jouer.</p>
 <div id="sqlSetup" hidden><p>Installation unique · Copie le script, colle-le dans <a href="https://supabase.com/dashboard/project/klibwikaryebnskaiqwf/sql/new" target="_blank" rel="noopener noreferrer">Supabase → SQL Editor</a> et clique sur Run.</p>
 <button id="copySql">Copier le script SQL</button>

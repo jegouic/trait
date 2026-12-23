@@ -1,6 +1,6 @@
-import {merge,replay,setupCloud} from './sync.js?v=17';
+import {merge,replay,setupCloud} from './sync.js?v=19';
 import {Chess} from './engine/chess.js';
-import {blindBoard,draw,french} from './review.js?v=17';
+import {blindBoard,draw,french} from './review.js?v=19';
 
 const el=id=>document.getElementById(id);
 import {fsrs,createEmptyCard,Rating} from './fsrs/fsrs.js';
@@ -76,7 +76,7 @@ export function matches(move,item) {
   return !!move && (move.lan===item.solution[0] || move.san.endsWith('#'));
 }
 
-export async function setupPractice(reviews,key,save,raw,coach,blitz=false) {
+export async function setupPractice(reviews,key,save,raw,coach,blitz=false,library) {
   const deck=makeDeck(reviews);
   if (!deck.length) return;
   let log={base:{},events:{}}, notify=()=>{}, history={}, writing=Promise.resolve(), writable=true, timer;
@@ -163,7 +163,7 @@ export async function setupPractice(reviews,key,save,raw,coach,blitz=false) {
       history=next;
       persist();
       update();
-    });
+    },library);
     el('cloud').hidden=false;
   }
   update();
