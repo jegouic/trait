@@ -11,7 +11,7 @@ const traitUI=(()=>{
   const views=[...document.querySelectorAll('[data-view]')];
   const positions=new Map();
   let active,back='accueil',fast=false,games=[],reviewed,open;
-  const aliases={batch:'parties',training:'exercices',week:'exercices',repertoire:'ouvertures',trajectory:'bilan'};
+  const aliases={statistiques:'parties',batch:'parties',training:'exercices',week:'exercices',repertoire:'ouvertures',trajectory:'bilan'};
   function route(){
     if($('#workspace').hidden) return;
     const target=location.hash.slice(1);
@@ -19,7 +19,7 @@ const traitUI=(()=>{
     const next=views.some(v=>v.dataset.view===requested)?requested:'accueil';
     if(active && active!==next) {
       positions.set(active,scrollY);
-      if(next==='reglages') back=active;
+      if(next==='reglages') back=active==='parties' && !$('#statistiques').hidden?'statistiques':active;
     }
     active=next;
     for(const view of views) view.hidden=view.dataset.view!==active;
@@ -27,12 +27,22 @@ const traitUI=(()=>{
       if(a.hash==='#'+active) a.setAttribute('aria-current','page');
       else a.removeAttribute('aria-current');
     }
-    for(const a of document.querySelectorAll('#speeds a')) a.hash=active;
+    const stats=target==='statistiques';
+    if(active==='parties'){
+      $('#statistiques').hidden=!stats;
+      $('#gamesList').hidden=$('#count').hidden=stats;
+      for(const a of document.querySelectorAll('.gamesSwitch a')){
+        if(a.hash===(stats?'#statistiques':'#parties')) a.setAttribute('aria-current','page');
+        else a.removeAttribute('aria-current');
+      }
+    }
+    for(const a of document.querySelectorAll('#speeds a')) a.hash=stats?target:active;
     if(target==='batch') $('#analysisTools').open=true;
     const section=views.find(v=>!v.hidden);
     section.tabIndex=-1;
     section.focus({preventScroll:true});
-    if(Object.hasOwn(aliases,target)) {
+    if(active==='parties' && target!=='batch') scrollTo(0,0);
+    else if(Object.hasOwn(aliases,target)) {
       const block=target==='batch'?$('#analysisTools'):document.getElementById(target);
       if(block.hidden) scrollTo(0,0);
       else block.scrollIntoView({block:'start'});
@@ -42,7 +52,7 @@ const traitUI=(()=>{
   if('scrollRestoration' in history) history.scrollRestoration='manual';
   $('#returnView').onclick=()=>{location.hash=back;};
   for(const a of document.querySelectorAll('#tabs a,#homeLink')) a.onclick=e=>{
-    if(a.hash==='#'+active){e.preventDefault();scrollTo(0,0);}
+    if(a.hash==='#'+active && location.hash!=='#statistiques'){e.preventDefault();scrollTo(0,0);}
     else positions.delete(a.hash.slice(1));
   };
   for(const a of document.querySelectorAll('#speeds a')) a.onclick=e=>{

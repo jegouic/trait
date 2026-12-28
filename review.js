@@ -1,5 +1,5 @@
-import {inspect,describe} from './brilliance.js?v=20';
-import {classify,explain} from './tactics.js?v=20';
+import {inspect,describe} from './brilliance.js?v=21';
+import {classify,explain} from './tactics.js?v=21';
 import {Chess} from './engine/chess.js';
 
 const el = id => document.getElementById(id);
