@@ -1,4 +1,4 @@
-import {analyzePawns,fromFen,classify,features,splitKey,families,quality,lineScores} from './pawns.js?v=22';
+import {analyzePawns,fromFen,classify,features,splitKey,families,quality,lineScores,resultRule,structureChanges} from './pawns.js?v=23';
 
 const $=id=>document.getElementById(id);
 function add(box,tag,text='',cls=''){
@@ -52,13 +52,39 @@ function plans(box,f,key,side){
     add(info,'div',(i?'Noirs':'Blancs')+' · '+data.join(' · '));
   }
 }
-function metrics(box,r){
+function outcome(r){
+  const {wins,draws,losses,games}=r.results;
+  return games.length?wins+' V · '+draws+' N · '+losses+' D':'Aucune partie retenue';
+}
+function resultList(box,r,open){
+  if(!r.results.games.length) return;
+  const list=add(box,'details','','pawnResults');
+  add(list,'summary','Voir les parties retenues ('+r.results.games.length+')');
+  list.ontoggle=()=>{
+    if(!list.open||list.childElementCount>1) return;
+    add(list,'p',resultRule,'pawnMuted');
+    for(const {game,i,count,total} of r.results.games){
+      const row=button(list,'',()=>open(game,i));
+      add(row,'b',game.result);
+      add(row,'span',date(game)+' · '+game.opponent);
+      add(row,'span',count+'/'+total+' coups ›');
+    }
+  };
+}
+function metrics(box,r,withResults=true){
   const panel=add(box,'div','','pawnMeasures');
-  for(const [title,value] of [['Bons coups',percent(r?.rate)],['Précision',percent(r?.accuracy)]]){
+  const entries=[['Bons coups',percent(r?.rate)],['Précision',percent(r?.accuracy)]];
+  if(withResults) entries.push(['Victoires',percent(r.results.rate)]);
+  for(const [title,value] of entries){
     const item=add(panel,'span',title);
     add(item,'b',value);
   }
   if(r) add(box,'div',r.moves?r.good+' / '+r.moves+' bons coups · '+r.analyzed+' / '+r.seen+(r.seen>1?' parties analysées':' partie analysée'):count(r.seen,'partie')+' · Aucune analyse complète','pawnMuted');
+  if(withResults){
+    const n=r.results.games.length;
+    const label=add(box,'span',n?outcome(r)+' · '+count(n,'partie')+' retenue'+(n>1?'s':'')+(n<5?' · Peu de recul':''):'Aucune partie au seuil du milieu de jeu','pawnMuted pawnOutcome');
+    label.title=resultRule;
+  }
 }
 function badge(box,row){
   const text=row?.status||'Non rencontrée';
@@ -81,6 +107,34 @@ export function gameMap(fens){
     map.push({key,family,index:chapters.length-1});
   }
   return {chapters,map};
+}
+// Les commentaires accompagnent aussi les parties sans analyse Stockfish.
+export function reviewChanges(history,side,label,go){
+  const changes=structureChanges(history,side);
+  const panel=$('pawnChanges'),note=$('pawnComment');
+  panel.replaceChildren();
+  panel.open=false;
+  panel.hidden=!changes.length;
+  add(panel,'summary','Changements de structure ('+changes.length+')');
+  const stamp=c=>label(c.first-1)+(c.first===c.at?'':' → '+label(c.at-1));
+  for(const c of changes){
+    const row=button(panel,'',()=>{go(c.at);$('study').scrollTop=0;});
+    add(row,'b',stamp(c));
+    add(row,'span',c.to+' ›');
+  }
+  return ply=>{
+    const change=changes.find(c=>c.at===ply) || changes.find(c=>c.first<=ply+1 && c.at>ply);
+    note.replaceChildren();
+    note.hidden=!change;
+    if(!change) return;
+    const {from,to,first,at,idea,plan}=change;
+    add(note,'b','Changement de structure · '+stamp(change));
+    add(note,'strong',from+' → '+to);
+    add(note,'p',idea);
+    add(note,'p','Ton plan avec les '+color(side)+' · '+plan);
+    const target=ply===at?first-1:at;
+    button(note,ply===at?'Avant la transformation':'Après la transformation',()=>{go(target);$('study').scrollTop=0;},'pawnLink');
+  };
 }
 export function gamePanel(game,history,ply,scores,moves,go){
   const box=$('pawnReport');
@@ -105,12 +159,17 @@ export function gamePanel(game,history,ply,scores,moves,go){
   const rows=analyzePawns([game],{[game.id]:review}).rows;
   const data=rows.get(game.side+'/'+family.id);
   if(data?.moves){
-    metrics(box,data);
+    metrics(box,data,false);
     if(moves[ply]?.color===game.side[0]&&lineScores(review,moves.length)){
       const q=quality(scores[ply],scores[ply+1],moves[ply].lan);
       add(box,'div','Coup joué · '+moveName(played,ply)+' · '+percent(q.accuracy)+' de précision','pawnMuted');
     }
-  }else add(box,'p',data?'Analyse la partie pour mesurer tes coups dans cette structure.':'Tu n’as pas eu le trait dans cette structure.','pawnMuted');
+  }
+  if(data){
+    const visit=data.results.games[0];
+    add(box,'div',visit?'Partie retenue · '+game.result+' · '+visit.count+' / '+visit.total+' coups du milieu de jeu':'Partie exclue du taux de victoires pour cette famille.','pawnMuted pawnOutcome').title=resultRule;
+  }
+  if(!data?.moves) add(box,'p',data?'Analyse la partie pour mesurer tes coups dans cette structure.':'Tu n’as pas eu le trait dans cette structure.','pawnMuted');
   plans(box,family,key,game.side);
   const journey=add(box,'div','','pawnJourney');
   add(journey,'h4','Parcours de la partie');
@@ -144,6 +203,7 @@ export function pawnPeriod(box,games,reviews,previous,review){
   const prior=analyzePawns(previous,reviews).rows;
   add(box,'h2','Structures de pions');
   add(box,'p','Tes coups dans la sélection · évolution de la précision par rapport à la période précédente.','pawnMuted');
+  add(box,'p','Victoires · '+resultRule,'pawnMuted');
   rows.sort((a,b)=>generic.has(a.family.id)-generic.has(b.family.id)||b.decisions-a.decisions);
   const list=add(box,'div','','pawnPeriodRows');
   for(const [i,r] of rows.entries()){
@@ -157,6 +217,7 @@ export function pawnPeriod(box,games,reviews,previous,review){
     add(info,'span',count(r.seen,'partie')+' · '+count(r.moves,'coup')+' analysé'+(r.moves>1?'s':''),'pawnMuted');
     const values=add(row,'span');
     add(values,'b',percent(r.rate)+' bons coups');
+    add(info,'span',r.results.games.length?percent(r.results.rate)+' de victoires · '+outcome(r):'Aucune partie retenue pour les victoires','pawnMuted pawnOutcome');
     const diff=r.enough&&old?.enough?r.accuracy-old.accuracy:null;
     add(values,'span','Précision '+percent(r.accuracy)+(diff==null?'':' ('+(diff>0?'+':'')+fmt(diff)+' pts)'),'pawnMuted');
   }
@@ -168,6 +229,7 @@ export function pawnPeriod(box,games,reviews,previous,review){
   add(box,'a','Répertoire et plans des deux camps →','pawnLink').href='#structures';
 }
 export function createDirectory(open){
+  $('pawnRule').textContent=resultRule;
   let side='white',groups,skipped,all,analysis;
   const search=$('pawnSearch'),mode=$('pawnSort'),period=$('pawnPeriod');
   const plain=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
@@ -203,7 +265,7 @@ export function createDirectory(open){
     const track=add(right,'div','','pawnTrack');
     if(row){
       add(track,'h4','Tes résultats dans cette famille');
-      metrics(track,row);trend(track,row);
+      metrics(track,row);resultList(track,row,open);trend(track,row);
       if(!row.trend) add(track,'div','Évolution disponible à partir de deux groupes de 3 parties et 15 coups analysés chacun.','pawnMuted');
       const target=row.example||row.first;
       button(track,row.example?.loss>=5?'Revoir le coup le plus coûteux →':'Revoir un exemple →',()=>open(target.game,target.i),'pawnAction');
@@ -219,7 +281,7 @@ export function createDirectory(open){
       sample.replaceChildren();
       if(v){
         const {game,i:ply}=v.example||v.first;
-        metrics(sample,v);
+        metrics(sample,v);resultList(sample,v,open);
         button(sample,'Voir '+moveName(game,ply)+' · '+date(game),()=>open(game,ply),'pawnLink');
       }
       lesson.replaceChildren();
@@ -233,12 +295,14 @@ export function createDirectory(open){
     box.replaceChildren();
     const get=f=>groups.get(side+'/'+f.id);
     const list=families.filter(f=>plain(f.name).includes(plain(search.value.trim()))).filter(f=>{
+      if(mode.value==='results') return !!get(f)?.results.games.length;
       if(mode.value==='played') return !!get(f);
       if(mode.value==='work') return ['À travailler','À consolider'].includes(get(f)?.status);
       if(mode.value==='improving') return get(f)?.trend?.delta>=3;
       return true;
     });
-    if(mode.value==='alpha') list.sort((a,b)=>a.name.localeCompare(b.name,'fr'));
+    if(mode.value==='results') list.sort((a,b)=>get(b).results.games.length-get(a).results.games.length);
+    else if(mode.value==='alpha') list.sort((a,b)=>a.name.localeCompare(b.name,'fr'));
     else if(mode.value==='work') list.sort((a,b)=>get(a).rate-get(b).rate);
     else list.sort((a,b)=>Number(!!get(b))-Number(!!get(a))||
       generic.has(a.id)-generic.has(b.id)||(get(b)?.decisions||0)-(get(a)?.decisions||0));

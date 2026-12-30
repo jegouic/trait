@@ -1,6 +1,6 @@
-import {gameMap,gamePanel,livePanel} from './pawn-ui.js?v=22';
-import {inspect,describe} from './brilliance.js?v=22';
-import {classify,explain} from './tactics.js?v=22';
+import {gameMap,gamePanel,livePanel,reviewChanges} from './pawn-ui.js?v=23';
+import {inspect,describe} from './brilliance.js?v=23';
+import {classify,explain} from './tactics.js?v=23';
 import {Chess} from './engine/chess.js';
 
 const el = id => document.getElementById(id);
@@ -138,7 +138,8 @@ export async function openGame(game, cache, target, note, only=false) {
   el('bar').value = scores.length;
   el('progress').textContent = 'Analyse sur cet appareil · environ 7 Mo au premier lancement';
   el('run').textContent = 'Analyser la partie';
-  let history;
+  const history=gameMap(fens);
+  const comment=reviewChanges(history,game.side,label,go);
   function go(n) {
     pawnView(only);
     el('pawnToggle').onclick=()=>{only=!only;go(ply);};
@@ -147,7 +148,7 @@ export async function openGame(game, cache, target, note, only=false) {
     el("bookNote").textContent = note || "";
     draw(fens[ply],moves[ply-1],side==='b',only);
     if(only){
-      history??=gameMap(fens);
+
       gamePanel(game,history,ply,scores,moves,go);
     }
     el('ply').textContent = ply ? label(ply-1) : 'Départ';
@@ -183,6 +184,7 @@ export async function openGame(game, cache, target, note, only=false) {
       detail += '\nAucun motif tactique confirmé pour ce coup.';
     }
     el('advice').textContent = detail;
+    comment(ply);
     for (const b of el('errors').children) b.classList.toggle('active',Number(b.value)===ply);
   }
   function report() {

@@ -281,8 +281,28 @@ export function quality(before,after,move){
   const accuracy=Math.max(0,Math.min(100,103.1668*Math.exp(-0.04354*loss)-3.1668));
   return {loss,accuracy};
 }
+// Même découpage que le panneau Statistiques. i est le demi-coup avant la décision.
+export const phase=i=>i<20?0:i<60?1:2;
+export const resultRule='Du 11ᵉ au 30ᵉ coup, la structure doit être présente avant au moins 30 % de tes coups joués sur cette période, avec un minimum de 5 coups.';
+const outcomes=new Map([['Victoire','wins'],['Nulle','draws'],['Défaite','losses']]);
+function recordResults(game,visits,total){
+  const field=outcomes.get(game.result);
+  if(!field) return;
+  for(const [row,visit] of visits){
+    if(visit.count<5 || visit.count*10<total*3) continue;
+    const r=row.results;
+    r[field]++;
+    r.games.push({game,...visit,total});
+    r.rate=100*r.wins/r.games.length;
+  }
+}
+function visit(visits,row,i){
+  if(!visits.has(row)) visits.set(row,{i,count:0});
+  visits.get(row).count++;
+}
 function group(family,side){
-  return {family,side,seen:0,analyzed:0,decisions:0,moves:0,good:0,sum:0,example:null,samples:[]};
+  return {family,side,seen:0,analyzed:0,decisions:0,moves:0,good:0,sum:0,example:null,samples:[],
+    results:{games:[],wins:0,draws:0,losses:0,rate:null}};
 }
 function append(row,game,i,q){
   if(row.last!==game.id){row.seen++;row.last=game.id;}
@@ -333,6 +353,8 @@ export function analyzePawns(games,reviews={},exact=false){
     try{ keys=trace(game); }catch{ skipped++;continue; }
     if(!keys.length){skipped++;continue;}
     const review=reviews[game.id],line=lineScores(review,keys.length-1);
+    const visits=new Map();
+    let total=0;
     for(let i=game.side==='white'?0:1;i<keys.length-1;i+=2){
       const key=keys[i];
       if(!memo.has(key)) memo.set(key,classify(key));
@@ -341,15 +363,54 @@ export function analyzePawns(games,reviews={},exact=false){
       const row=rows.get(id);
       const q=line?quality(review.scores[i],review.scores[i+1],line[i]):null;
       append(row,game,i,q);
+      const middle=phase(i)===1;
+      if(middle){total++;visit(visits,row,i);}
       if(exact){
         if(!row.variants.has(key)) row.variants.set(key,{...group(f,game.side),key});
-        append(row.variants.get(key),game,i,q);
+        const variant=row.variants.get(key);
+        append(variant,game,i,q);
+        if(middle) visit(visits,variant,i);
       }
     }
+    recordResults(game,visits,total);
   }
   for(const row of rows.values()){
     finish(row);
     for(const variant of row.variants.values()) finish(variant);
   }
   return {rows,skipped};
+}
+
+// Un échange immédiat peut produire plusieurs signatures en un seul coup.
+// On commente le résultat de la séquence, jamais la position fugitive entre deux prises.
+export function structureChanges(history,side){
+  const {chapters,map}=history;
+  const changes=[];
+  let previous=chapters[0];
+  for(let n=1;n<chapters.length;n++){
+    const current=chapters[n],end=chapters[n+1]?.at??map.length;
+    if(end-current.at<2) continue;
+    const from=previous.family,to=current.family;
+    const first=chapters[map[previous.at].index+1].at;
+    previous=current;
+    if(from===to) continue;
+    const before=map[first-1].key,after=map[current.at].key;
+    const was=features(before),now=features(after);
+    const facts=[];
+    const opened=[...files].filter(f=>before.includes(f)&&!after.includes(f));
+    for(const f of opened){
+      const last=splitKey(before).flat().filter(s=>s[0]===f);
+      if(last.length===1) facts.push('Le dernier pion de la colonne '+f+' était en '+last[0]+'. La colonne s’ouvre pour les tours.');
+      else facts.push('Les pions en '+last.join(' et ')+' ont libéré la colonne '+f+'.');
+    }
+    for(const [j,camp] of ['blanc','noir'].entries()){
+      for(const [kind,name] of [['passed','passé'],['alone','isolé']]){
+        const square=now[j][kind].find(s=>!file(was[j][kind],s[0]));
+        if(square) facts.push('Le pion '+camp+' en '+square+' est désormais '+name+'.');
+      }
+    }
+    changes.push({first,at:current.at,from:from.name,to:to.name,
+      idea:facts.length?facts.slice(0,2).join(' '):to.idea,plan:to[side]});
+  }
+  return changes;
 }

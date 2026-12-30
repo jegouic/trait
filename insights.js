@@ -1,7 +1,8 @@
-import {day,iso,monthsAgo} from './history.js?v=22';
-import {pawnPeriod} from './pawn-ui.js?v=22';
-import {groupPositions} from './repertoire.js?v=22';
-import {findings,french} from './review.js?v=22';
+import {phase} from './pawns.js?v=23';
+import {day,iso,monthsAgo} from './history.js?v=23';
+import {pawnPeriod} from './pawn-ui.js?v=23';
+import {groupPositions} from './repertoire.js?v=23';
+import {findings,french} from './review.js?v=23';
 
 const utc=date=>Date.parse(date?.slice(0,10));
 const sideName=side=>side==='white'?'Blancs':'Noirs';
@@ -51,7 +52,6 @@ function inspect(game,review){
   }
   return {issues,counts,ahead};
 }
-const phase=i=>i<20?0:i<60?1:2;
 function group(){
   return {n:0,w:0,d:0,l:0,points:0,rating:0,rated:0,analyzed:0,errors:0,blunders:0,early:0,
     ahead:0,converted:0,stages:[0,1,2].map(()=>({moves:0,hits:0,example:null}))};

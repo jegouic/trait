@@ -9,10 +9,10 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" href="icons/trait-192.png">
 <link rel="apple-touch-icon" href="icons/trait-180.png">
-<script defer src="install.js?v=22"></script>
-<link rel="stylesheet" href="style.css?v=22">
-<script defer src="interface.js?v=22"></script>
-<script defer src="app.js?v=22"></script>
+<script defer src="install.js?v=23"></script>
+<link rel="stylesheet" href="style.css?v=23">
+<script defer src="interface.js?v=23"></script>
+<script defer src="app.js?v=23"></script>
 <header class="mast"><div class="topline"><a id="homeLink" href="#accueil"><img width="34" height="34" alt="" src="icons/trait-192.png"><b id="brand">Trait</b></a>
 <nav id="tabs" aria-label="Navigation principale" hidden><a href="#accueil"><svg viewBox="0 0 24 24" class="symbol" aria-hidden="true"><path d="M3 10 12 3 21 10V21H15V14H9V21H3Z"/></svg><span>Accueil</span></a><a href="#parties"><svg viewBox="0 0 24 24" class="symbol" aria-hidden="true"><path d="M5 3h14v18H5zM9 8h6M9 12h6M9 16h3"/></svg><span>Parties</span></a><a href="#exercices"><svg viewBox="0 0 24 24" class="symbol" aria-hidden="true"><path d="M12 3a9 9 0 1 0 9 9M12 7a5 5 0 1 0 5 5M12 12l6-6h3l1-4-4 1v3"/></svg><span>Exercices</span></a><a href="#ouvertures"><svg viewBox="0 0 24 24" class="symbol" aria-hidden="true"><path d="M12 6Q8 3 2 5v15q5-2 10 1 5-3 10-1V5q-5-2-10 1v15"/></svg><span>Ouvertures</span></a><a href="#bilan"><svg viewBox="0 0 24 24" class="symbol" aria-hidden="true"><path d="M3 3v18h18M7 16v-4m6 4V5m6 11V9"/></svg><span>Bilan</span></a></nav>
 <div id="speeds" hidden><a href="?mode=rapid">Rapides</a><a href="?mode=blitz">Blitz</a></div>
@@ -75,12 +75,13 @@
 <div class="pawnTitle"><h2>Structures de pions</h2><div class="statRange" role="group" aria-label="Ta couleur"><button data-pawn-side="white" aria-pressed="true">Blancs</button><button data-pawn-side="black" aria-pressed="false">Noirs</button></div></div>
 <div class="pawnFilters">
 <input type="search" id="pawnSearch" placeholder="Chercher une structure" aria-label="Chercher une structure">
-<select id="pawnSort" aria-label="Filtrer les structures"><option value="all">Toutes les familles</option><option value="played">Rencontrées</option><option value="work">À travailler ou consolider</option><option value="improving">En progrès</option><option value="alpha">De A à Z</option></select>
+<select id="pawnSort" aria-label="Filtrer les structures"><option value="all">Toutes les familles</option><option value="played">Rencontrées</option><option value="results">Avec résultats en milieu de jeu</option><option value="work">À travailler ou consolider</option><option value="improving">En progrès</option><option value="alpha">De A à Z</option></select>
 <select id="pawnPeriod" aria-label="Période des structures"><option value="all">6 mois</option><option value="90">90 jours</option><option value="30">30 jours</option><option value="7">7 jours</option></select>
 </div>
 <p id="pawnSummary" role="status">Lecture des parties…</p>
 <details class="pawnMethod"><summary>Comment lire tes résultats ?</summary>
 <p>Chaque décision est rattachée à une seule famille avant ton coup, même si tu déplaces une pièce autre qu’un pion. Les familles décrivent des formes de pions, quelle que soit l’ouverture. Une partie peut en traverser plusieurs. Les miniatures illustrent les modèles. Déplie une fiche pour consulter tes configurations exactes.</p>
+<p><b>Victoires en milieu de jeu.</b> <span id="pawnRule"></span> Une partie compte une seule fois par famille ou configuration, même si elle revient. On divise les victoires par le nombre de parties retenues, nulles comprises. V, N et D indiquent les victoires, nulles et défaites. Les résultats incluent les parties sans analyse. Les autres indicateurs restent calculés sur tous les coups évalués.</p>
 <p>Sur les analyses Stockfish complètes, un bon coup est le premier choix du moteur ou un coup qui perd moins de 5 points de chances de gain. La précision est la moyenne des notes par coup de Trait. Pour une perte de L points, la note vaut 103,1668 × exp(−0,04354 × L) − 3,1668, limitée entre 0 et 100. Les scores incluent la tactique et dépendent de la profondeur.</p>
 <p>« Solide » demande au moins 85 % sur les deux mesures. « À travailler » indique moins de 70 % de bons coups ou moins de 75 % de précision. Entre les deux, la structure est à consolider. Il faut au moins 3 parties et 15 coups analysés pour afficher un niveau.</p>
 <p>Pour la tendance, on compare la précision des deux moitiés chronologiques de tes parties analysées dans cette famille. La partie médiane est écartée en cas de nombre impair. Minimum de 3 parties et 15 coups par moitié. Un écart de 3 points marque une progression ou un recul.</p>
@@ -290,11 +291,13 @@
 <p id="progress" role="status"></p>
 <progress id="bar"></progress>
 <button id="run">Analyser la partie</button>
+<section id="pawnComment" hidden></section>
 <div id="reason" hidden>
 <b id="motif"></b><p id="comparison"></p><p id="why"></p><p id="sequence"></p>
 <button id="replay">Rejouer la tactique</button>
 </div>
 <p id="bookNote" hidden></p><div id="advice"></div>
+<details id="pawnChanges" hidden></details>
 <div id="errors"></div>
 <p id="patterns"></p>
 <details><summary>Méthode et licences</summary>

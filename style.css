@@ -679,3 +679,19 @@ body{margin:0 0 42px}
 .pawnJourney button{display:grid;grid-template-columns:45px 1fr 54px;width:100%;align-items:center;text-align:left;gap:6px;border-radius:0;text-decoration:none;height:auto;min-height:44px;margin:0;border-top:1px solid var(--line);font-size:12px}
 .pawnJourney button[aria-current],.pawnJourney button:hover{background:var(--pale)}
 .pawnJourney button span:last-child{text-align:right}
+.pawnMeasures{gap:4px;justify-content:space-between;max-width:380px;flex-wrap:wrap}
+.pawnValues .pawnMeasures{gap:4px}
+.pawnMeasures b{font-size:clamp(18px,2.1vw,23px)}
+.pawnMuted.pawnOutcome{color:var(--green);font-weight:550}
+.pawnResults,#pawnChanges{font:500 13px/1.5 Inter;margin:12px 0;color:var(--green)}
+.pawnResults summary,#pawnChanges summary{padding:9px 0;cursor:pointer}
+.pawnResults[open],#pawnChanges[open]{max-height:270px;overflow:auto}
+.pawnResults button,#pawnChanges button{display:flex;align-items:center;text-align:left;gap:8px;flex-wrap:wrap;margin:0;padding:9px 2px;width:100%;height:auto;min-height:44px;font:inherit;text-decoration:none;border-radius:0;border-top:1px solid var(--line);overflow-wrap:anywhere}
+.pawnResults button:hover,#pawnChanges button:hover{background:var(--pale)}
+.pawnResults button span:last-child{margin-left:auto}
+#pawnComment{padding:14px 16px;margin:12px 0;border-radius:10px;background:#e6ede3;line-height:1.5;font-size:14px}
+#pawnComment>b{font:600 12px Inter;color:var(--green)}
+#pawnComment strong{display:block;font:600 19px/1.25 var(--title);margin:7px 0}
+#pawnComment p{margin:7px 0}
+#pawnComment button{height:auto;min-height:36px;margin:0;text-align:left}
+@media(max-width:400px){.pawnMeasures{font-size:12px}.pawnMeasures b,.pawnValues .pawnMeasures b{font-size:18px}}
