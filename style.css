@@ -585,3 +585,97 @@ body{margin:0 0 42px}
   #statistiques #statKpis button{font-size:10px;padding-inline:3px}
   .statDate label{font-size:16px}
 }
+
+/* Structures de pions */
+.boardModes,.pawnNav,.pawnTitle{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.boardModes{margin:0 auto 13px;justify-content:center}
+.boardModes #explore,.boardModes #pawnToggle{margin:0;min-height:40px;height:auto;text-decoration:none}
+#pawnToggle{border:1px solid var(--green);font-weight:600;background:var(--surface);padding-inline:13px}
+#pawnToggle[aria-pressed=true]{background:var(--green);color:white}
+.practicing .boardModes,.pawnsOnly .report,.pawnsOnly #live,.pawnsOnly #explore{display:none!important}
+#study.pawnsOnly #board{cursor:default;touch-action:auto}
+#study.pawnsOnly .studyGrid{align-items:start}
+#pawnReport{line-height:1.55;min-width:0}
+#pawnReport h3{font:600 24px var(--title);margin:7px 0}
+#pawnReport .pawnNav{margin:0 0 8px}
+#parties .pawnGame{width:100%;margin:1px auto 0;height:32px;font-size:12px;padding:3px}
+#parties td:has(.pawnGame){grid-row:1/4}
+#structures{line-height:1.5}
+.pawnTitle h2{margin:0;font:600 clamp(23px,3vw,32px) var(--title)}
+.pawnFilters{display:grid;grid-template-columns:2fr 1.2fr 1fr;gap:10px;margin:12px 0}
+.pawnFilters>*{min-width:0;background:var(--surface);height:44px}
+#pawnSummary,.pawnMuted,.pawnTraits{color:var(--muted);font:400 13px/1.5 Inter}
+.pawnMethod{color:var(--muted);font-size:13px;margin:10px 0 18px}
+.pawnMethod summary{font-weight:580;color:var(--green)}
+.pawnCard{border-radius:16px;margin:12px 0;background:var(--surface);border:1px solid var(--line);overflow:hidden}
+.pawnCard[open]{border-color:#86a18e}
+.pawnCard>summary,.pawnPeriodRow{display:grid;align-items:center;grid-template-columns:100px minmax(0,1.3fr) minmax(240px,1fr) 15px;gap:22px;padding:18px 22px;list-style:none;cursor:pointer}
+.pawnCard>summary::-webkit-details-marker{display:none}
+.pawnCard>summary:hover,.pawnPeriodRow:hover{background:#f7f8f2}
+.pawnCard>summary:focus-visible{outline-offset:-3px}
+.pawnLabel>b{display:block;font:600 22px var(--title);letter-spacing:-.6px}
+.pawnMuted{display:block;margin:4px 0}
+.pawnArrow{grid-column:4;font:24px Inter;color:var(--muted)}
+.pawnCard[open] .pawnArrow{transform:rotate(90deg)}
+.pawnBadge,.pawnDelta{font:600 12px Inter;color:var(--muted);display:inline-block;background:var(--paper);padding:4px 8px;border-radius:6px;margin:3px 6px 0 0}
+.pawnBadge.strong,.pawnDelta{color:#2e6944;background:#e4efe3}
+.pawnBadge.weak,.pawnDelta.loss{color:#944329;background:#f8e6d9}
+.pawnMeasures{display:flex;gap:12%;color:var(--muted);font:500 13px Inter;margin-bottom:8px}
+.pawnMeasures b{display:block;color:var(--green);font:600 24px var(--title);margin-top:3px}
+.pawnBody{border-top:1px solid var(--line);padding:24px;display:grid;grid-template-columns:minmax(0,320px) minmax(0,1fr);gap:clamp(20px,4vw,48px)}
+.pawnDiagram{position:relative;width:100%;aspect-ratio:1;border-radius:5px;overflow:hidden;background:conic-gradient(#819b89 0 25%,#f3e7d0 0 50%,#819b89 0 75%,#f3e7d0 0) 0 0/25% 25%}
+.pawnDiagram img{position:absolute;width:12.5%;height:12.5%}
+.pawnPosition>.pawnMuted{text-align:center;margin:10px 0}
+.pawnNav button,.pawnNav select{margin:0;background:var(--surface);border:1px solid var(--line);min-height:42px}
+.pawnNav select{min-width:0;text-overflow:ellipsis}
+.pawnNav button{font:21px/1 Inter;min-width:42px;text-decoration:none}
+.pawnNav button:disabled{opacity:.35;cursor:default}
+.pawnIdea{font-size:15px;line-height:1.6;margin:10px 0 15px}
+.pawnPlan{display:flex;align-items:start;gap:12px;padding:12px 0;border-top:1px solid var(--line)}
+.pawnPlan b{color:var(--green);min-width:52px}
+.pawnTraits{padding:12px 14px;background:#e8eee6;border-radius:9px;color:var(--green);margin:6px 0 16px}
+.pawnTraits div+div{margin-top:6px}
+.pawnTrack h4{font:600 18px var(--title);margin:0 0 12px}
+.pawnTrack .pawnMuted,.pawnSample .pawnMuted{font-size:12px}
+.pawnSample{margin-top:14px}
+.pawnAction{border-radius:9px;background:var(--green);color:white;padding-inline:14px;height:auto;min-height:43px;text-decoration:none;font-weight:600}
+.pawnLink{display:inline-block;font:600 13px Inter;margin:8px 8px 8px 0;padding:10px 0;text-underline-offset:4px}
+#pawnStats{margin-top:16px}
+#pawnStats .pawnPeriodRow{grid-template-columns:56px 1.5fr 1fr;gap:14px;width:100%;height:auto;margin:0;padding:12px 0;text-align:left;border-top:1px solid var(--line);border-radius:0;text-decoration:none;font-size:14px}
+.pawnPeriodRow>span:last-child{text-align:right}
+@media(max-width:860px){
+ .pawnCard>summary{grid-template-columns:86px minmax(0,1fr) 15px;gap:10px 14px;padding:14px}
+ .pawnLabel>b{font-size:19px}
+ .pawnArrow{grid-column:3;grid-row:1}
+ .pawnValues{grid-column:1/-1;border-top:1px solid var(--line);padding-top:10px}
+ .pawnValues .pawnMeasures{margin:0;gap:24px}
+ .pawnValues .pawnMeasures b{font-size:20px}
+ .pawnValues .pawnMuted{font-size:12px}
+ .pawnBody{padding:16px;grid-template-columns:1fr}
+ .pawnPosition{max-width:350px;margin:auto;width:100%}
+ #parties tbody tr:has(.pawnGame) td:nth-child(8){grid-row:4}
+ #parties tbody tr:has(.pawnGame) td a{padding:4px 0}
+}
+@media(max-width:600px){
+ .gamesSwitch{width:100%}
+ .gamesSwitch a{font-size:13px;padding:0 3px}
+ .gamesSwitch svg.symbol,.gamesSwitch img{display:none}
+ .pawnTitle{flex-direction:column;align-items:stretch}
+ .pawnFilters{grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:2px 6px}
+ .pawnFilters input{grid-column:1/-1;font-size:16px}
+ .pawnFilters select{padding-inline:6px}
+ .pawnCard>summary{grid-template-columns:73px minmax(0,1fr) 10px;padding:12px;gap:10px}
+ .pawnBadge,.pawnDelta{font-size:11px;padding:3px 5px}
+ .pawnMuted{font-size:12px}
+ .pawnLabel>b{font-size:17px}
+ .pawnBody{padding:12px}
+ .pawnPlan{display:block}
+ .pawnPlan b{display:block;margin-bottom:3px}
+ .boardModes #explore,.boardModes #pawnToggle{padding-inline:9px;font-size:12px}
+ #pawnStats .pawnPeriodRow{grid-template-columns:56px minmax(0,1fr)}
+ .pawnPeriodRow>span:last-child{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:6px;align-items:center;text-align:left;font-size:12px}
+}
+.pawnJourney h4{font:600 19px var(--title);margin:18px 0 8px}
+.pawnJourney button{display:grid;grid-template-columns:45px 1fr 54px;width:100%;align-items:center;text-align:left;gap:6px;border-radius:0;text-decoration:none;height:auto;min-height:44px;margin:0;border-top:1px solid var(--line);font-size:12px}
+.pawnJourney button[aria-current],.pawnJourney button:hover{background:var(--pale)}
+.pawnJourney button span:last-child{text-align:right}

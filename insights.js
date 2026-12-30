@@ -1,6 +1,7 @@
-import {day,iso,monthsAgo} from './history.js?v=21';
-import {groupPositions} from './repertoire.js?v=21';
-import {findings,french} from './review.js?v=21';
+import {day,iso,monthsAgo} from './history.js?v=22';
+import {pawnPeriod} from './pawn-ui.js?v=22';
+import {groupPositions} from './repertoire.js?v=22';
+import {findings,french} from './review.js?v=22';
 
 const utc=date=>Date.parse(date?.slice(0,10));
 const sideName=side=>side==='white'?'Blancs':'Noirs';
@@ -131,7 +132,7 @@ function difference(a,b,key){
 }
 const stageNames=['Coups 1 à 10','Coups 11 à 30','Après le 30ᵉ'];
 
-export function createStats(panel,{showGames,review}){
+export function createStats(panel,{showGames,review,openPawns}){
   const q=id=>panel.querySelector('#'+id);
   const side=q('statSide'),choice=q('statOpening'),detail=q('statGroup'),date=q('statDate');
   let games=[],reviews={},repertoire={},unit='week',metric='score',anchor=null,limit=5;
@@ -244,6 +245,7 @@ export function createStats(panel,{showGames,review}){
     work(a,b);
     repeated(bins.get(start)||[]);
     book(a,b);
+    pawnPeriod(q('pawnStats'),bins.get(start)||[],reviews,bins.get(prev)||[],openPawns);
   }
   function chart(series,at,start){
     const box=clear(q('statChart'));

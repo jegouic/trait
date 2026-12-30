@@ -9,10 +9,10 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" href="icons/trait-192.png">
 <link rel="apple-touch-icon" href="icons/trait-180.png">
-<script defer src="install.js?v=21"></script>
-<link rel="stylesheet" href="style.css?v=21">
-<script defer src="interface.js?v=21"></script>
-<script defer src="app.js?v=21"></script>
+<script defer src="install.js?v=22"></script>
+<link rel="stylesheet" href="style.css?v=22">
+<script defer src="interface.js?v=22"></script>
+<script defer src="app.js?v=22"></script>
 <header class="mast"><div class="topline"><a id="homeLink" href="#accueil"><img width="34" height="34" alt="" src="icons/trait-192.png"><b id="brand">Trait</b></a>
 <nav id="tabs" aria-label="Navigation principale" hidden><a href="#accueil"><svg viewBox="0 0 24 24" class="symbol" aria-hidden="true"><path d="M3 10 12 3 21 10V21H15V14H9V21H3Z"/></svg><span>Accueil</span></a><a href="#parties"><svg viewBox="0 0 24 24" class="symbol" aria-hidden="true"><path d="M5 3h14v18H5zM9 8h6M9 12h6M9 16h3"/></svg><span>Parties</span></a><a href="#exercices"><svg viewBox="0 0 24 24" class="symbol" aria-hidden="true"><path d="M12 3a9 9 0 1 0 9 9M12 7a5 5 0 1 0 5 5M12 12l6-6h3l1-4-4 1v3"/></svg><span>Exercices</span></a><a href="#ouvertures"><svg viewBox="0 0 24 24" class="symbol" aria-hidden="true"><path d="M12 6Q8 3 2 5v15q5-2 10 1 5-3 10-1V5q-5-2-10 1v15"/></svg><span>Ouvertures</span></a><a href="#bilan"><svg viewBox="0 0 24 24" class="symbol" aria-hidden="true"><path d="M3 3v18h18M7 16v-4m6 4V5m6 11V9"/></svg><span>Bilan</span></a></nav>
 <div id="speeds" hidden><a href="?mode=rapid">Rapides</a><a href="?mode=blitz">Blitz</a></div>
@@ -69,7 +69,25 @@
 <div class="gamesSwitch" aria-label="Vue des parties" role="group">
 <a href="#parties"><svg class="symbol" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5h13M8 12h13M8 19h13M3 5h1M3 12h1M3 19h1"/></svg>Liste</a>
 <a href="#statistiques"><svg class="symbol" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10m6 10V4m6 16v-7m5 7H2"/></svg>Statistiques</a>
+<a href="#structures"><img width="19" height="19" src="pieces/wp.svg" alt="">Structures</a>
 </div>
+<section id="structures" hidden aria-label="Répertoire des structures de pions">
+<div class="pawnTitle"><h2>Structures de pions</h2><div class="statRange" role="group" aria-label="Ta couleur"><button data-pawn-side="white" aria-pressed="true">Blancs</button><button data-pawn-side="black" aria-pressed="false">Noirs</button></div></div>
+<div class="pawnFilters">
+<input type="search" id="pawnSearch" placeholder="Chercher une structure" aria-label="Chercher une structure">
+<select id="pawnSort" aria-label="Filtrer les structures"><option value="all">Toutes les familles</option><option value="played">Rencontrées</option><option value="work">À travailler ou consolider</option><option value="improving">En progrès</option><option value="alpha">De A à Z</option></select>
+<select id="pawnPeriod" aria-label="Période des structures"><option value="all">6 mois</option><option value="90">90 jours</option><option value="30">30 jours</option><option value="7">7 jours</option></select>
+</div>
+<p id="pawnSummary" role="status">Lecture des parties…</p>
+<details class="pawnMethod"><summary>Comment lire tes résultats ?</summary>
+<p>Chaque décision est rattachée à une seule famille avant ton coup, même si tu déplaces une pièce autre qu’un pion. Les familles décrivent des formes de pions, quelle que soit l’ouverture. Une partie peut en traverser plusieurs. Les miniatures illustrent les modèles. Déplie une fiche pour consulter tes configurations exactes.</p>
+<p>Sur les analyses Stockfish complètes, un bon coup est le premier choix du moteur ou un coup qui perd moins de 5 points de chances de gain. La précision est la moyenne des notes par coup de Trait. Pour une perte de L points, la note vaut 103,1668 × exp(−0,04354 × L) − 3,1668, limitée entre 0 et 100. Les scores incluent la tactique et dépendent de la profondeur.</p>
+<p>« Solide » demande au moins 85 % sur les deux mesures. « À travailler » indique moins de 70 % de bons coups ou moins de 75 % de précision. Entre les deux, la structure est à consolider. Il faut au moins 3 parties et 15 coups analysés pour afficher un niveau.</p>
+<p>Pour la tendance, on compare la précision des deux moitiés chronologiques de tes parties analysées dans cette famille. La partie médiane est écartée en cas de nombre impair. Minimum de 3 parties et 15 coups par moitié. Un écart de 3 points marque une progression ou un recul.</p>
+<p>Les plans sont des pistes à vérifier avec toutes les pièces. Un pion passé n’a aucun pion adverse devant lui sur sa colonne ou les colonnes voisines. Un pion isolé n’a aucun pion ami sur les colonnes voisines.</p>
+</details>
+<div id="pawnFamilies"></div>
+</section>
 <section id="statistiques" hidden aria-label="Statistiques des parties">
 <div class="statControls">
 <div class="statRange" role="group" aria-label="Regrouper par">
@@ -99,6 +117,7 @@
 <div id="statConvert"></div>
 </section>
 </div>
+<section class="tile" id="pawnStats" aria-label="Structures sur la période"></section>
 <section class="tile statBook" tabindex="-1">
 <div class="statLine"><h2>Mes ouvertures</h2>
 <select id="statGroup" aria-label="Détail des ouvertures"><option value="family">Par famille</option><option value="variant">Par variante</option></select></div>
@@ -166,6 +185,7 @@
 <p class="empty" id="noTactics" hidden>Pas encore de motif détecté. <a href="#batch">Analyser les parties</a></p>
 </div>
 <div data-view="ouvertures" hidden>
+<a class="pawnLink" href="#structures">Structures de pions et plans des deux camps →</a>
 <p id="noOpenings" class="empty" hidden>Aucune partie dans cette cadence. <a href="#reglages">Vérifier la synchronisation</a></p><section id="repertoire" hidden></section><section id="openings"></section>
 </div>
 <div data-view="bilan" hidden>
@@ -228,13 +248,14 @@
 <div class="studyTop"><h2 id="duel"></h2><button id="leave">Fermer ×</button></div>
 <div class="studyGrid">
 <div>
-<button id="explore">Explorer cette position</button>
+<div class="boardModes"><button id="explore">Explorer cette position</button><button id="pawnToggle" aria-pressed="false">Pions seuls</button></div>
 <div id="board" aria-label="Échiquier"></div>
 <div id="promotion" hidden>Promotion
 <button value="q">Dame</button><button value="r">Tour</button><button value="b">Fou</button><button value="n">Cavalier</button>
 </div>
 <div class="steps"><button id="first" aria-label="Début">|←</button><button id="back" aria-label="Précédent">←</button><output id="ply"></output><button id="next" aria-label="Suivant">→</button><button id="last" aria-label="Fin">→|</button></div>
 </div>
+<section id="pawnReport" hidden></section>
 <section id="drill" hidden>
 <small id="drillCount"></small>
 <h2 id="drillHeading" role="status"></h2>

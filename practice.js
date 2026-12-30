@@ -1,6 +1,6 @@
-import {merge,replay,setupCloud} from './sync.js?v=21';
+import {merge,replay,setupCloud} from './sync.js?v=22';
 import {Chess} from './engine/chess.js';
-import {blindBoard,draw,french} from './review.js?v=21';
+import {blindBoard,draw,french} from './review.js?v=22';
 
 const el=id=>document.getElementById(id);
 import {fsrs,createEmptyCard,Rating} from './fsrs/fsrs.js';

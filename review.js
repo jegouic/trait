@@ -1,5 +1,6 @@
-import {inspect,describe} from './brilliance.js?v=21';
-import {classify,explain} from './tactics.js?v=21';
+import {gameMap,gamePanel,livePanel} from './pawn-ui.js?v=22';
+import {inspect,describe} from './brilliance.js?v=22';
+import {classify,explain} from './tactics.js?v=22';
 import {Chess} from './engine/chess.js';
 
 const el = id => document.getElementById(id);
@@ -9,7 +10,13 @@ const chance = cp => 100 / (1 + Math.exp(-0.00368208 * Math.max(-1000,Math.min(1
 const score = s => s.checkmate ? (s.cp>0 ? 'mat donné' : 'mat subi') : s.mate ? 'mat ' + (s.cp > 0 ? 'pour toi' : 'contre toi') +
   ' en ' + Math.abs(s.mate) : (s.cp / 100).toLocaleString('fr-FR',{signDisplay:'exceptZero'});
 
-function draw(fen, move, flipped) {
+function pawnView(enabled=false){
+  el('study').classList.toggle('pawnsOnly',enabled);
+  el('pawnReport').hidden=!enabled;
+  el('pawnToggle').setAttribute('aria-pressed',String(enabled));
+  el('pawnToggle').textContent=enabled?'Toutes les pièces':'Pions seuls';
+}
+function draw(fen, move, flipped, only=false) {
   const cells = new Chess(fen).board().flat();
   const board = el('board');
   board.replaceChildren();
@@ -19,9 +26,9 @@ function draw(fen, move, flipped) {
     const cell = document.createElement('div');
     cell.dataset.square = square;
     if ((i%8+Math.floor(i/8))%2) cell.classList.add('dark');
-    if (square===move?.from || square===move?.to) cell.classList.add('played');
+    if (!only && (square===move?.from || square===move?.to)) cell.classList.add('played');
     const piece = cells[index];
-    if (piece) {
+    if (piece && (!only||piece.type==='p')) {
       const image = new Image();
       image.src = './pieces/' + piece.color + piece.type + '.svg';
       image.alt = pieces[piece.type] + (piece.color==='w' ? ' (blancs) ' : ' (noirs) ') + square;
@@ -102,7 +109,7 @@ function findings(moves, scores, side) {
   return list.sort((a,b) => b.loss-a.loss);
 }
 
-export async function openGame(game, cache, target, note) {
+export async function openGame(game, cache, target, note, only=false) {
   const dialog = el('study');
   if (dialog.open) return;
   const board = new Chess();
@@ -131,11 +138,18 @@ export async function openGame(game, cache, target, note) {
   el('bar').value = scores.length;
   el('progress').textContent = 'Analyse sur cet appareil · environ 7 Mo au premier lancement';
   el('run').textContent = 'Analyser la partie';
+  let history;
   function go(n) {
+    pawnView(only);
+    el('pawnToggle').onclick=()=>{only=!only;go(ply);};
     ply = Math.max(0,Math.min(n,moves.length));
     el("bookNote").hidden = !note || ply!==target;
     el("bookNote").textContent = note || "";
-    draw(fens[ply],moves[ply-1],side==='b');
+    draw(fens[ply],moves[ply-1],side==='b',only);
+    if(only){
+      history??=gameMap(fens);
+      gamePanel(game,history,ply,scores,moves,go);
+    }
     el('ply').textContent = ply ? label(ply-1) : 'Départ';
     el('first').disabled = el('back').disabled = !ply;
     el('last').disabled = el('next').disabled = ply===moves.length;
@@ -230,13 +244,14 @@ export async function openGame(game, cache, target, note) {
     if (active) el('run').click();
     live = explore(moves.slice(0,ply).map(m => m.lan), side==='b');
   };
-  dialog.onclose = () => { closed = true; stop(); live?.dispose(); };
+  dialog.onclose = () => { closed = true; stop(); live?.dispose(); pawnView(); };
   el('leave').onclick = () => dialog.close();
   el('first').onclick = () => go(0);
   el('last').onclick = () => go(moves.length);
   el('back').onclick = () => go(ply-1);
   el('next').onclick = () => go(ply+1);
   dialog.onkeydown = e => {
+    if (e.target?.tagName==='SELECT') return;
     if (live) return live.keys(e);
     if (e.key==='ArrowRight') go(ply+1);
     if (e.key==='ArrowLeft') go(ply-1);
@@ -306,6 +321,7 @@ export async function openGame(game, cache, target, note) {
   if (scores.length===fens.length) report();
   else go(0);
   if (Number.isInteger(target)) go(target);
+  else if(only) go(history.chapters.find(c=>c.family.id!=='start')?.at??0);
 }
 
 // Attendre le bestmove de la recherche interrompue avant d'envoyer la suivante.
@@ -351,7 +367,15 @@ function explore(prefix, flipped, free=false, lesson=null, attempt=null) {
   const local = [], future = lesson ? lesson.line.map(lan=>({lan})).reverse() : [];
   el('guide').hidden = !lesson;
   el('guide').textContent = lesson?.why || '';
-  let selected, press, promotion, best, finished, engineFailed = false;
+  let selected, press, promotion, best, finished, only=false, engineFailed = false;
+  pawnView();
+  if(!attempt) el('pawnToggle').onclick=()=>{
+    only=!only;
+    selected=press=promotion=null;
+    el('promotion').hidden=true;
+    pawnView(only);
+    paint();
+  };
   const events = new AbortController();
   const listen = (element,type,fn) => element.addEventListener(type,fn,{signal:events.signal});
   dialog.classList.add('exploring');
@@ -395,7 +419,8 @@ function explore(prefix, flipped, free=false, lesson=null, attempt=null) {
   if (!attempt) try { worker = liveEngine(showInfo,fail); } catch { fail(); }
   function paint() {
     const history = chess.history({verbose:true});
-    draw(chess.fen(),attempt ? null : history.at(-1),flipped);
+    draw(chess.fen(),attempt ? null : history.at(-1),flipped,only);
+    if(only) return livePanel(chess.fen(),flipped);
     if (!selected) return;
     const targets = new Set(chess.moves({square:selected,verbose:true}).map(m=>m.to));
     for (const cell of board.children) {
@@ -473,7 +498,7 @@ function explore(prefix, flipped, free=false, lesson=null, attempt=null) {
   }
   const squareAt = e => document.elementFromPoint(e.clientX,e.clientY)?.closest('[data-square]')?.dataset.square;
   listen(board,'pointerdown',e=>{
-    if (finished || !e.isPrimary || e.button!==0) return;
+    if (only || finished || !e.isPrimary || e.button!==0) return;
     const square = squareAt(e);
     if (!square) return;
     board.setPointerCapture(e.pointerId);
@@ -527,6 +552,7 @@ function explore(prefix, flipped, free=false, lesson=null, attempt=null) {
     },
     dispose() {
       el("promotion").hidden = true;
+      pawnView();
       events.abort();
       worker?.dispose();
       dialog.classList.remove('exploring');
