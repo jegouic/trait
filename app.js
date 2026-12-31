@@ -110,20 +110,26 @@ function render({user, updated, games}) {
   function filter() {
     const f = Object.fromEntries(new FormData(form));
     const query=normalize(f.query.trim());
-    const body = find('#parties tbody');
+    const body = find('#matches');
     body.replaceChildren();
-    const active=['side','result','opening','from','to','engine'].filter(k=>f[k]).length;
+    const active=['side','opening','from','to','engine'].filter(k=>f[k]).length;
     find('#filtersButton').textContent=active?'Filtres ('+active+')':'Filtres';
     find('#backStats').hidden=find('#clearScope').hidden=!listScope;
     find('#clearScope').textContent=listScope?listScope.label+' · Effacer ×':'';
-    const rows=games.filter(game=>{
+    const candidates=games.filter(game=>{
       if(listScope && !listScope.matches(game)) return false;
       const day=game.date?.slice(0,10);
-      if (['side','result','opening'].some(k=>f[k] && f[k]!==game[k]) ||
+      if (['side','opening'].some(k=>f[k] && f[k]!==game[k]) ||
          (f.from && (!day || day<f.from)) || (f.to && (!day || day>f.to))) return false;
       if(f.engine && reviewed.has(game.id)!==(f.engine==='yes')) return false;
       return !query || normalize(game.opponent+' '+(game.opening||'')).includes(query);
     });
+    for(const button of form.querySelectorAll('#outcomes button')) {
+      const value=button.dataset.value;
+      button.setAttribute('aria-pressed',String(f.result===value));
+      button.querySelector('b').textContent=value?candidates.filter(g=>g.result===value).length:candidates.length;
+    }
+    const rows=candidates.filter(g=>!f.result || g.result===f.result);
     const pages=Math.ceil(rows.length/pageSize);
     pageIndex=Math.max(0,Math.min(pageIndex,pages-1));
     find('#pages').hidden=pages<2;
@@ -132,7 +138,26 @@ function render({user, updated, games}) {
     find('#nextPage').disabled=pageIndex>=pages-1;
     for(const game of rows.slice(pageIndex*pageSize,(pageIndex+1)*pageSize)) {
       const day=game.date?.slice(0,10);
-      const row = body.insertRow();
+      const row=document.createElement('li');
+      body.append(row);
+      const add=(parent,cls,text='')=>{
+        const el=document.createElement('span');
+        el.className=cls;
+        el.textContent=text;
+        parent.append(el);
+        return el;
+      };
+      const tone=game.result==='Victoire'?'won':game.result==='Défaite'?'lost':'drawn';
+      add(row,'outcome '+tone,game.result);
+      const player=add(row,'rival');
+      add(player,'name',game.opponent);
+      if(game.rating) add(player,'elo',game.rating);
+      add(player,'when',[day?.split('-').reverse().join('/'),cadence(game.speed)].filter(Boolean).join(' · '));
+      const info=add(row,'matchInfo');
+      add(info,'opening',game.opening||'Ouverture inconnue');
+      add(info,'side',game.side==='white'?'○ Blancs':'● Noirs');
+      if(game.moves?.length) add(info,'length',' · '+Math.ceil(game.moves.length/2)+(game.moves.length<=2?' coup':' coups'));
+
       const review = document.createElement('button');
       review.textContent = game.moves?.length || game.pgn ? 'Analyser' : 'Coups indisponibles';
       review.disabled = !game.moves?.length && !game.pgn;
@@ -142,7 +167,7 @@ function render({user, updated, games}) {
       review.onclick=()=>openReview(game,review);
       review.setAttribute('aria-label',review.textContent+' · '+game.opponent);
       row.dataset.result=game.result;
-      const tools=row.insertCell();
+      const tools=add(row,'matchTools');
       tools.append(review);
       if(!review.disabled){
         const pawns=document.createElement('button');
@@ -156,35 +181,35 @@ function render({user, updated, games}) {
         };
         tools.append(pawns);
       }
-      const fields = [day?.split('-').reverse().join('/'),
-        game.opponent + (game.rating ? ' · ' + game.rating : ''),
-        game.side === 'white' ? '○ Blancs' : '● Noirs', game.result, game.opening,
-        cadence(game.speed)];
-      for (const field of fields) row.insertCell().textContent = field || '—';
-      const cell = row.insertCell();
       if (/^[a-zA-Z0-9]{8}$/.test(game.id)) {
         const link = document.createElement('a');
         link.href = 'https://lichess.org/' + game.id;
         link.textContent = 'Lichess';
         link.setAttribute('aria-label','Voir la partie contre '+game.opponent+' sur Lichess');
-        cell.append(link);
+        tools.append(link);
       }
     }
     find('#count').textContent = rows.length===games.length?games.length:rows.length+' / '+games.length;
     find('#message').textContent = !games.length ?
       'Aucune partie chargée. Vérifie la synchronisation dans les réglages.' :
-      body.rows.length ? '' : 'Aucune partie ne correspond aux filtres.';
+      body.children.length ? '' : 'Aucune partie ne correspond aux filtres.';
   }
   const restart=()=>{pageIndex=0;filter();};
   form.onsubmit=event=>event.preventDefault();
   form.oninput=restart;
+  for(const button of form.querySelectorAll('#outcomes button')) {
+    button.onclick=()=>{
+      form.elements.result.value=button.dataset.value;
+      restart();
+    };
+  }
   form.onreset=()=>{listScope=null;setTimeout(restart);};
   find('#clearScope').onclick=()=>{listScope=null;restart();};
   function turnPage(step) {
     pageIndex+=step;
     filter();
     find('#parties').scrollIntoView();
-    find('#parties tbody button')?.focus({preventScroll:true});
+    find('#matches button')?.focus({preventScroll:true});
   }
   find('#prevPage').onclick=()=>turnPage(-1);
   find('#nextPage').onclick=()=>turnPage(1);

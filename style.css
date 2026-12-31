@@ -371,15 +371,6 @@ body{margin:0 0 42px}
 #filters{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;padding:16px 0 0}
 #filters label{min-width:0}
 #filters button{margin:0;padding-left:0}
-#parties table{table-layout:fixed}
-#parties td,#parties th{white-space:normal;overflow-wrap:anywhere;padding:12px 7px}
-#parties th{font-size:10px}
-#parties th:first-child{width:100px}
-#parties th:nth-child(2){width:100px}
-#parties th:nth-child(3){width:18%}
-#parties th:nth-child(6){width:23%}
-#parties th:nth-child(8){width:76px}
-#parties .review{width:100%;padding:0 8px;height:auto;min-height:40px}
 #pages{justify-content:space-between;margin-top:15px;font-size:13px}
 #pages button:disabled{opacity:.4}
 #training{margin-top:18px}
@@ -422,21 +413,6 @@ body{margin:0 0 42px}
   #homeScore{grid-column:1/-1}
   .ratingLine b{font-size:32px}
   #homeDelta,#homeScore{font-size:12px}
-  #parties table,#parties tbody{display:block}
-  #parties thead{display:none}
-  #parties tbody tr{display:grid;align-items:center;grid-template-columns:minmax(0,1fr) auto auto;gap:8px 10px;padding:14px 0;border-top:1px solid var(--line)}
-  #parties td{padding:0;border:none;font-size:12px;color:var(--muted)}
-  #parties td:nth-child(1){grid-column:3;grid-row:1/3}
-  #parties td:nth-child(2){grid-column:1;grid-row:2}
-  #parties td:nth-child(3){grid-column:1/3;grid-row:1;color:var(--ink);font-weight:650;font-size:15px}
-  #parties td:nth-child(4){grid-column:2;grid-row:2}
-  #parties td:nth-child(5){grid-column:1;grid-row:3;font-weight:650}
-  #parties tr[data-result="Victoire"] td:nth-child(5){color:#306442}
-  #parties tr[data-result="Défaite"] td:nth-child(5){color:#8d442e}
-  #parties td:nth-child(6){grid-column:1/3;grid-row:4}
-  #parties td:nth-child(7){grid-column:2;grid-row:3}
-  #parties td:nth-child(8){grid-column:3;grid-row:3/5;text-align:center}
-  #parties td a{display:block;padding:10px 0}
   #filters{grid-template-columns:repeat(2,minmax(0,1fr))}
   #filters label:nth-child(3){grid-column:1/-1}
 }
@@ -588,8 +564,6 @@ body{margin:0 0 42px}
 #pawnReport{line-height:1.55;min-width:0}
 #pawnReport h3{font:600 24px var(--title);margin:7px 0}
 #pawnReport .pawnNav{margin:0 0 8px}
-#parties .pawnGame{width:100%;margin:1px auto 0;height:32px;font-size:12px;padding:3px}
-#parties td:has(.pawnGame){grid-row:1/4}
 #structures{line-height:1.5}
 .pawnTitle h2{margin:0;font:600 clamp(23px,3vw,32px) var(--title)}
 .pawnFilters{display:grid;grid-template-columns:2fr 1.2fr 1fr;gap:10px;margin:12px 0}
@@ -643,8 +617,6 @@ body{margin:0 0 42px}
  .pawnValues .pawnMuted{font-size:12px}
  .pawnBody{padding:16px;grid-template-columns:1fr}
  .pawnPosition{max-width:350px;margin:auto;width:100%}
- #parties tbody tr:has(.pawnGame) td:nth-child(8){grid-row:4}
- #parties tbody tr:has(.pawnGame) td a{padding:4px 0}
 }
 @media(max-width:600px){
  .pawnTitle{flex-direction:column;align-items:stretch}
@@ -846,4 +818,46 @@ body{margin:0 0 42px}
  .openingGrid{gap:7px 10px;font-size:12px}
  #statistiques .openingLine{padding:11px 1px}
  #statistiques .openingLine b{font-size:14px}
+}
+
+/* Mes parties */
+.won{--tone:#126343;--wash:#def3e6}
+.drawn{--tone:#455371;--wash:#e9edf7}
+.lost{--tone:#a42d3c;--wash:#fce5e6}
+.outcome{background:var(--tone);color:white;font-weight:700}
+#outcomes{display:flex;gap:8px;margin-top:16px;flex-wrap:wrap}
+#outcomes button{margin:0;padding:0 15px;min-height:44px;background:var(--wash,var(--paper));color:var(--tone,var(--green));border:0;border-radius:10px;font-size:14px;font-weight:600;text-decoration:none}
+#outcomes b{margin-left:6px;font-variant-numeric:tabular-nums}
+#outcomes button[aria-pressed=true]{background:var(--tone,var(--green));color:white}
+#outcomes button:hover{box-shadow:inset 0 0 0 2px var(--tone,var(--green))}
+#matches{list-style:none;padding:0;margin:0}
+#matches li{display:grid;grid-template-columns:94px minmax(0,1fr) minmax(0,1.3fr) auto;align-items:center;gap:18px;border-top:1px solid var(--line);padding:17px 4px;font-size:14px;overflow-wrap:anywhere}
+#matches li:is(:hover,:focus-within){background:var(--light)}
+#matches .outcome{text-align:center;padding:9px 5px;font-size:14px}
+.rival,.matchInfo{line-height:1.55;min-width:0}
+.rival .name{font-size:16px;font-weight:700}
+.rival .elo{margin-left:7px;font-size:13px;color:var(--muted)}
+.when,.opening{display:block}
+.when,.matchInfo .side,.matchInfo .length{font-size:13px;color:var(--muted)}
+.opening{font-weight:550}
+.matchTools{display:flex;align-items:center;gap:7px}
+.matchTools button,.matchTools a{display:inline-flex;align-items:center;justify-content:center;min-height:42px;margin:0;font-size:13px;font-weight:600;text-decoration:none;border-radius:9px;padding:0 12px}
+.matchTools .pawnGame{background:var(--paper)}
+.matchTools a{padding:0 5px}
+.matchTools :is(a,button):hover{text-decoration:underline}
+#parties :focus-visible{outline:3px solid #3374b6;outline-offset:2px}
+@media(max-width:1050px){
+ #matches li{grid-template-columns:94px minmax(0,1fr) minmax(0,1fr);gap:10px 16px}
+ .matchTools{grid-column:2/-1}
+}
+@media(max-width:680px){
+ #outcomes{display:grid;grid-template-columns:repeat(4,1fr);gap:5px}
+ #outcomes button{height:auto;padding:8px 0;font-size:12px}
+ #outcomes b{display:block;margin:3px 0 0;font-size:17px}
+ #matches li{grid-template-columns:minmax(0,1fr) 86px;gap:10px;padding:17px 0}
+ #matches .outcome{grid-area:1/2;font-size:13px}
+ .rival{grid-area:1/1}
+ .matchInfo,.matchTools{grid-column:1/-1}
+ .matchTools button{flex:1;padding:0 5px}
+ .matchTools a{padding:0 6px}
 }

@@ -1,9 +1,9 @@
 // Nouveau nom à chaque publication pour mettre à jour le lot hors ligne en une fois.
 const prefix='trait-shell-'+self.registration.scope+'-';
-const cacheName=prefix+'27';
+const cacheName=prefix+'28';
 const root=new URL(self.registration.scope);
 const files=[
-  'index.html','manifest.webmanifest','interface.js?v=27','install.js?v=27','app.js?v=27','style.css?v=27',
+  'index.html','manifest.webmanifest','interface.js?v=27','install.js?v=27','app.js?v=28','style.css?v=28',
   'icons/trait-180.png','icons/trait-192.png','icons/trait-512.png',
   'lora-latin-wght-normal.woff2','inter-latin-wght-normal.woff2',
   'engine/pieces.ttf','engine/chess.js','fsrs/fsrs.js','carnet.bin',
