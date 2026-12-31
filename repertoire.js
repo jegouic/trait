@@ -92,11 +92,13 @@ export function displayRepertoire(games,book,reviews,cache) {
   side.value=oldSide;
   mode.value=oldMode;
   const summary=add(panel,'p',''), list=add(panel,'div','');
+  const more=add(panel,'button','Voir plus de positions');
+  more.className='moreLines';
   const info=add(panel,'details','');
   add(info,'summary','Comment lire ces résultats ?');
   add(info,'p','Une position compte une fois par partie, même si les coups précédents diffèrent. Trait, roques et prise en passant doivent coïncider. Plusieurs réponses peuvent être bonnes. Les écarts, exprimés en pions, comparent les coups au meilleur choix trouvé par Stockfish. Le résultat final ne dépend pas seulement de l’ouverture.');
   add(info,'p','À revoir indique un coup joué au moins deux fois avec un écart de 0,50 pion ou plus. Les principaux écarts du lot initial sont revérifiés à profondeur 20 et doivent déjà atteindre 0,30 à profondeur 16. Les estimations locales utilisent la moyenne des évaluations enregistrées et nécessitent deux pertes de 0,50 ou plus. Les nouvelles parties sont comptées dès la synchronisation.');
-  function update() {
+  function update(limit=8) {
     const rows=groups.filter(g=>!side.value || g.side===side.value);
     const varied=rows.filter(g=>g.moves.length>1).length;
     const flagged=rows.filter(g=>g.flag).length;
@@ -104,12 +106,21 @@ export function displayRepertoire(games,book,reviews,cache) {
     list.replaceChildren();
     const selected=rows.filter(g=>mode.value==='all' || (mode.value==='focus' ? g.flag :
       mode.value==='varied' ? g.moves.length>1 : g.moves.length===1));
-    if (!selected.length) add(list,'p','Aucune position pour cette sélection.');
-    for (const g of selected) {
+    more.hidden=selected.length<=limit;
+    more.textContent='Voir plus de positions ('+Math.min(limit,selected.length)+' / '+selected.length+')';
+    more.onclick=()=>update(limit+8);
+    if (!selected.length) {
+      add(list,'p',mode.value==='focus'?'Aucune erreur répétée détectée avec ces filtres.':'Aucune position pour cette sélection.');
+      if(rows.length && mode.value!=='all') add(list,'button','Voir toutes les positions répétées').onclick=()=>{mode.value='all';update();};
+    }
+    for (const g of selected.slice(0,limit)) {
       const {game,ply}=g.moves[0].entries[0];
       const line=game.moves.slice(0,ply).map((m,i)=>(i%2?'':(i/2+1)+'. ')+fr(m)).join(' ');
       const group=add(list,'details','');
-      add(group,'summary',(g.side==='white'?'Blancs':'Noirs')+' · '+(line||'Position initiale')+' · '+g.count+' parties');
+      const heading=add(group,'summary','');
+      add(heading,'b',(g.side==='white'?'Blancs':'Noirs')+' · '+g.count+' parties');
+      if(g.flag) add(heading,'span','À revoir').className='flagMove';
+      add(heading,'span',line||'Position initiale').className='bookLine';
       if (g.best) add(group,'p','Suggestion à profondeur '+g.depth+' · '+g.best);
       for (const m of g.moves) {
         const row=add(group,'div','');
@@ -126,13 +137,13 @@ export function displayRepertoire(games,book,reviews,cache) {
         const open=add(row,'button','Voir la position');
         open.onclick=async()=>{
           const entry=m.entries[examples.selectedIndex];
-          const module=await import('./review.js?v=27');
+          const module=await import('./review.js?v=29');
           const note = g.best ? 'Ouverture · profondeur ' + g.depth + ' · ' + g.best + ' recommandé. ' + (m.estimate ? '' : desc) : '';
           await module.openGame(entry.game,cache,entry.ply,note);
         };
       }
     }
   }
-  side.onchange=mode.onchange=update;
+  side.onchange=mode.onchange=()=>update();
   update();
 }

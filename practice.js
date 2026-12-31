@@ -1,6 +1,6 @@
-import {merge,replay,setupCloud} from './sync.js?v=27';
+import {merge,replay,setupCloud} from './sync.js?v=29';
 import {Chess} from './engine/chess.js';
-import {blindBoard,draw,french} from './review.js?v=27';
+import {blindBoard,draw,french} from './review.js?v=29';
 
 const el=id=>document.getElementById(id);
 import {fsrs,createEmptyCard,Rating} from './fsrs/fsrs.js';
@@ -113,9 +113,11 @@ export async function setupPractice(reviews,key,save,raw,coach,blitz=false,libra
     const total=Math.min(5,due.length+fresh.length);
     const viewed=deck.length-fresh.length;
     const count=(n,label)=>n+' '+label+(n>1?'s':'');
-    el('drillStats').textContent=[count(deck.length,'position'),count(viewed,'vue'),count(fresh.length,'inédite')].join(' · ');
+    el('deckProgress').max=deck.length||1;
+    el('deckProgress').value=viewed;
+    el('drillStats').textContent=viewed+' / '+deck.length+' positions vues · '+count(fresh.length,'inédite');
     const next=later.length ? new Date(history[later[0].id].card.due) : null;
-    el('dueStats').textContent=due.length+' à réviser maintenant'+(next?' · Prochaine échéance le '+when(next):'');
+    el('dueStats').textContent=(due.length?due.length+' à réviser maintenant':'Révisions à jour')+(next?' · Prochaine échéance le '+when(next):'');
     el('practice').disabled=!total;
     el('practice').textContent=total ? (due.length?'Réviser':'Commencer')+' · '+total+(total===1?' position':' positions') : 'À jour';
     el('retryDrills').hidden=!retry;

@@ -1,10 +1,10 @@
-import {journal} from './journal.js?v=27';
-import {renderJournal,timeline} from './journal-ui.js?v=27';
-import {phase} from './pawns.js?v=27';
-import {day,iso,monthsAgo} from './history.js?v=27';
-import {pawnPeriod} from './pawn-ui.js?v=27';
-import {groupPositions} from './repertoire.js?v=27';
-import {findings,french} from './review.js?v=27';
+import {journal} from './journal.js?v=29';
+import {renderJournal,timeline} from './journal-ui.js?v=29';
+import {phase} from './pawns.js?v=29';
+import {day,iso,monthsAgo} from './history.js?v=29';
+import {pawnPeriod} from './pawn-ui.js?v=29';
+import {groupPositions} from './repertoire.js?v=29';
+import {findings,french} from './review.js?v=29';
 
 const utc=date=>Date.parse(date?.slice(0,10));
 const sideName=side=>side==='white'?'Blancs':'Noirs';
@@ -224,8 +224,19 @@ export function createStats(panel,{showGames,review,openPawns}){
     }
     const a=at(start),b=at(prev);
     const summary=clear(q('statSummary'));
-    el(summary,'span',a.n?plural(a.w,'victoire')+' · '+plural(a.d,'nulle')+' · '+plural(a.l,'défaite'):'Aucune partie sur cette sélection');
+    if(!a.n) el(summary,'span','Aucune partie sur cette sélection');
     if(a.n){
+      const strip=el(summary,'div','','resultStrip');
+      const inPeriod=matchScope({...filters,start:Math.max(start,floor),end:Math.min(end,today+day)});
+      for(const [n,result,cls] of [[a.w,'Victoire','won'],[a.d,'Nulle','drawn'],[a.l,'Défaite','lost']]){
+        const btn=action(strip,plural(n,result.toLowerCase()),()=>showGames({
+          matches:inPeriod,result,
+          label:[periodLabel(start,unit),filters.side&&sideName(filters.side),filters.family||filters.variant].filter(Boolean).join(' · ')
+        }));
+        btn.classList.add(cls);
+        btn.disabled=!n;
+        btn.setAttribute('aria-label','Voir '+plural(n,result.toLowerCase()));
+      }
       const bar=el(summary,'div','','resultsBar');
       for(const n of [a.w,a.d,a.l]) el(bar,'i').style.width=n*100/a.n+'%';
     }

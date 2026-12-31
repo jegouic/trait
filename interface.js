@@ -26,6 +26,7 @@ const traitUI=(()=>{
     const view=sub?.closest('[data-view]')||views.find(v=>v.dataset.view===requested)||views[0];
     const page=sub?.dataset.page||view.dataset.view;
     const next=report?target:target==='batch'?'batch':page;
+    if(next==='parties'&&active==='statistiques') positions.delete('parties');
     if(current==='stats-ouvertures'&&next==='statistiques'&&$('#statReset').hidden===false){
       positions.delete('statistiques');
     }
@@ -35,6 +36,9 @@ const traitUI=(()=>{
     }
     active=view.dataset.view;
     current=next;
+    const heading=view.querySelector('h1');
+    const section=document.querySelector('.subnav a[href="#'+page+'"]');
+    document.title=[section?.textContent,active==='accueil'?'Accueil':heading?.firstChild?.textContent.trim(),'Trait'].filter(Boolean).join(' · ');
     for(const node of views) node.hidden=node!==view;
     for(const node of pages) node.hidden=node!==sub;
     for(const node of reports) node.hidden=node!==report;
@@ -51,11 +55,19 @@ const traitUI=(()=>{
     for(const a of document.querySelectorAll('#speeds a')) a.hash=current;
     view.tabIndex=-1;
     view.focus({preventScroll:true});
-    if(current==='batch'&&!$('#analysisTools').hidden){
+    if(current==='batch'){
       $('#analysisTools').open=true;
       $('#analysisTools').scrollIntoView();
     }else scrollTo(0,positions.get(current)||0);
   }
+  const topButton=$('#toTop');
+  window.addEventListener('scroll',()=>{
+    topButton.hidden=scrollY<innerHeight || $('#workspace').hidden;
+  },{passive:true});
+  topButton.onclick=()=>{
+    scrollTo(0,0);
+    views.find(v=>!v.hidden)?.focus({preventScroll:true});
+  };
   window.addEventListener('hashchange',route);
   if('scrollRestoration' in history) history.scrollRestoration='manual';
   $('#returnView').onclick=()=>{location.hash=back;};
@@ -93,7 +105,7 @@ const traitUI=(()=>{
     }
     if(ready) {
       $('#focusTitle').textContent=due?due+' position'+(due>1?'s':'')+' à réviser':'À toi de jouer';
-      $('#focusInfo').textContent=due?'Reprends tes exercices du jour.':'Une série à l’aveugle tirée de tes parties.';
+      $('#focusInfo').textContent=due?'Reprends tes exercices du jour.':'Trouve le meilleur coup dans tes propres parties.';
       main.textContent=practice.textContent.replace('Commencer · ','Jouer · ');
       main.onclick=()=>practice.click();
     } else {
@@ -117,6 +129,13 @@ const traitUI=(()=>{
     $('#mini path').setAttribute('d',line.length?'M0 60 L'+line.join(' ')+' L300 60Z':'');
     const points=games.reduce((sum,g)=>sum+(g.result==='Victoire'?1:g.result==='Nulle'?0.5:0),0);
     $('#homeScore').textContent=games.length?games.length+(games.length>1?' parties':' partie')+'  ·  '+(points*100/games.length).toLocaleString('fr-FR',{maximumFractionDigits:1})+' % des points':'Aucune partie disponible';
+    if(games.length) {
+      const strip=el($('#homeScore'),'span','','resultStrip');
+      for(const [result,cls] of [['Victoire','won'],['Nulle','drawn'],['Défaite','lost']]){
+        const n=games.filter(g=>g.result===result).length;
+        el(strip,'span',n+' '+result.toLowerCase()+(n>1?'s':''),cls);
+      }
+    }
   }
   function recent(){
     const list=$('#recentGames');
@@ -176,6 +195,10 @@ const traitUI=(()=>{
   const syncState=()=>{
     const problem=/impossible|incomplet|indisponible|interrompue|dépassé|HTTP|limite|en attente ·|hors connexion|illisible/i.test($('#feedback').textContent+' '+$('#sharedStatus').textContent+' '+$('#syncStatus').textContent);
     $('#settingsLink').classList.toggle('notice',problem);
+    for(const id of ['feedback','sharedStatus','syncStatus']){
+      const node=$('#'+id);
+      node.classList.toggle('attention',/impossible|incomplet|indisponible|interrompue|dépassé|HTTP|limite|en attente ·|hors connexion|illisible/i.test(node.textContent));
+    }
     $('#settingsLink').setAttribute('aria-label',problem?'Réglages · Synchronisation à vérifier':'Réglages et synchronisation');
   };
   observe('#updates',syncState);
@@ -188,6 +211,7 @@ const traitUI=(()=>{
   function coverage(){
     const n=games.filter(g=>g.moves?.length&&!reviewed.has(g.id)).length;
     $('#analysisTools').hidden=$('#batch').hidden;
+    if(current==='batch'&&!$('#batch').hidden) $('#analysisTools').open=true;
     const link=$('#noTactics a');
     link.href=n?'#batch':'#parties';
     link.textContent=n?'Analyser les parties':'Voir mes parties';

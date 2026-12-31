@@ -1,4 +1,4 @@
-import {analyzePawns,fromFen,classify,features,splitKey,families,quality,lineScores,resultRule,structureChanges} from './pawns.js?v=27';
+import {analyzePawns,fromFen,classify,features,splitKey,families,quality,lineScores,resultRule,structureChanges} from './pawns.js?v=29';
 
 const $=id=>document.getElementById(id);
 function add(box,tag,text='',cls=''){
@@ -289,6 +289,7 @@ export function createDirectory(open){
     }
     show(-1);
   }
+  let limit=6;
   function draw(){
     const box=$('pawnFamilies');
     const expanded=box.querySelector('details[open]')?.dataset.id;
@@ -309,7 +310,16 @@ export function createDirectory(open){
     const total=[...groups.values()].reduce((s,r)=>s+r.moves,0);
     $('pawnSummary').textContent=groups.size+' / '+families.length+' familles rencontrées · '+count(total,'coup')+' évalué'+(total>1?'s':'')+(skipped?' · '+skipped+' sans historique de coups':'');
     if(!list.length) add(box,'p','Aucun résultat avec ces filtres. Essaie « Toutes les familles ».','tile');
-    for(const f of list){
+    const more=$('moreFamilies');
+    more.hidden=list.length<=limit;
+    more.textContent='Voir plus de structures ('+Math.min(limit,list.length)+' / '+list.length+')';
+    more.onclick=()=>{
+      const next=limit;
+      limit+=6;
+      draw();
+      box.children[next]?.querySelector('summary')?.focus({preventScroll:true});
+    };
+    for(const f of list.slice(0,limit)){
       const row=get(f),fold=add(box,'details','','pawnCard');
       fold.dataset.id=f.id;
       const head=add(fold,'summary');
@@ -328,11 +338,12 @@ export function createDirectory(open){
     }
   }
   for(const btn of document.querySelectorAll('[data-pawn-side]')) btn.onclick=()=>{
+    limit=6;
     side=btn.dataset.pawnSide;
     for(const b of document.querySelectorAll('[data-pawn-side]')) b.setAttribute('aria-pressed',String(b===btn));
     compute();
   };
-  search.oninput=mode.onchange=draw;
-  period.onchange=compute;
+  search.oninput=mode.onchange=()=>{limit=6;draw();};
+  period.onchange=()=>{limit=6;compute();};
   return (games,reviews)=>{all=games;analysis=reviews;compute();};
 }

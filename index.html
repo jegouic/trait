@@ -9,10 +9,10 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" href="icons/trait-192.png">
 <link rel="apple-touch-icon" href="icons/trait-180.png">
-<script defer src="install.js?v=27"></script>
-<link rel="stylesheet" href="style.css?v=28">
-<script defer src="interface.js?v=27"></script>
-<script defer src="app.js?v=28"></script>
+<script defer src="install.js?v=29"></script>
+<link rel="stylesheet" href="style.css?v=29">
+<script defer src="interface.js?v=29"></script>
+<script defer src="app.js?v=29"></script>
 <header class="mast"><div class="topline"><a id="homeLink" href="#accueil"><img width="34" height="34" alt="" src="icons/trait-192.png"><b id="brand">Trait</b></a>
 <nav id="tabs" aria-label="Navigation principale" hidden>
 <a href="#accueil"><svg viewBox="0 0 24 24" class="symbol" aria-hidden="true"><path d="M3 10 12 3 21 10V21H15V14H9V21H3Z"/></svg><span>Accueil</span></a>
@@ -26,8 +26,8 @@
 <a id="settingsLink" href="#reglages" aria-label="Réglages et synchronisation" title="Réglages et synchronisation" hidden><svg viewBox="0 0 24 24" class="symbol" aria-hidden="true"><path d="M10 2h4l.7 2.5 2 .9 2.4-1.1 2.5 3.8-1.9 1.8v4.2l1.9 1.8-2.5 3.8-2.4-1.1-2 .9L14 22h-4l-.7-2.5-2-.9-2.4 1.1-2.5-3.8 1.9-1.8V9.9L2.4 8.1l2.5-3.8 2.4 1.1 2-.9ZM15.5 12a3.5 3.5 0 1 1-7 0 3.5 3.5 0 1 1 7 0"/></svg></a>
 </div></header>
 <main>
-<div id="entry"><section id="gate" hidden>
-<h2>Mon carnet</h2>
+<button id="toTop" hidden aria-label="Remonter en haut de la page">↑ Haut</button><div id="entry"><section id="gate" hidden>
+<h2>Mon carnet</h2><p>Entre ton code pour déverrouiller tes parties et tes exercices.</p>
 <form id="unlock" method="dialog">
 <label>Code personnel<input id="code" type="password" autocomplete="current-password" required></label>
 <label class="remember"><input id="remember" type="checkbox"> Mémoriser sur cet appareil personnel</label>
@@ -67,14 +67,17 @@
 <div class="ratingLine"><b id="homeRating">—</b><span id="homeDelta"></span></div>
 <svg id="mini" aria-hidden="true" viewBox="0 0 300 60" preserveAspectRatio="none"><path fill="#dbe6db"/><polyline fill="none" stroke="#416954" stroke-width="2.5" stroke-linejoin="round" vector-effect="non-scaling-stroke"/></svg>
 <div id="homeScore"></div></a>
+<div class="shortcuts" role="navigation" aria-label="Accès rapides">
+<a href="#batch">Analyser mes parties</a><a href="#week">Mon plan de la semaine</a><a href="#objectifs">Mes objectifs</a>
+</div>
 <section class="tile latest"><div class="tileHead"><h2>Dernières parties</h2><a href="#parties">Tout voir →</a></div><div id="recentGames"></div></section>
 <section class="tile priorities"><div class="tileHead"><h2>Cette semaine</h2><a href="#week">Mon plan →</a></div><div id="tasks"></div></section>
 </div>
 <div data-view="parties" hidden>
 <div class="pageHead"><h1>Mes parties <span id="count"></span></h1><a href="#reglages">Import et synchro →</a></div>
 <div id="gamesList">
-<details id="analysisTools" open hidden><summary>Rapides et blitz <span id="batchCount"></span></summary>
-<section id="batch" hidden><label>Profondeur <select id="batchDepth"><option value="10">10 · Rapide</option><option value="12">12 · Équilibrée</option><option value="14">14 · Approfondie</option><option value="16">16 · Très lente</option></select></label> <button>Tout analyser</button> <progress aria-label="Parties analysées" value="0" max="1"></progress> <span role="status">Stockfish</span><p>Seules les parties sans analyse complète seront traitées. Pour approfondir une partie déjà analysée, ouvre-la et relance son analyse. Garde cet onglet ouvert. Chaque partie terminée est enregistrée sur cet appareil. Après une pause, seule la partie interrompue recommence.</p></section></details>
+<details id="analysisTools" hidden><summary>Tout analyser <span id="batchCount"></span></summary>
+<section id="batch" hidden><label>Profondeur <select id="batchDepth"><option value="10">10 · Rapide</option><option value="12">12 · Équilibrée</option><option value="14">14 · Approfondie</option><option value="16">16 · Très lente</option></select></label> <button>Tout analyser</button> <progress aria-label="Parties analysées" value="0" max="1"></progress> <span role="status">Rapides et blitz · Stockfish</span><p>Garde cet onglet ouvert. Seules les analyses manquantes seront lancées. Pour approfondir une partie, choisis « Revoir ».</p></section></details>
 <details class="fold" id="bestMoves" hidden><summary>Mes coups brillants <span></span></summary><section id="highlights" hidden>
 <small>Stockfish · Profondeurs 17 et 21</small>
 
@@ -135,9 +138,14 @@
 <section class="tile statTrend">
 <div id="statSummary" aria-live="polite"></div>
 <div id="statKpis" role="group" aria-label="Indicateurs principaux"></div>
-<div class="statLine"><select id="statMetric" aria-label="Indicateur du graphique"></select><button id="statLatest" title="Revenir à la période de la dernière partie">Au plus récent</button></div>
+<div class="statLine"><select id="statMetric" aria-label="Indicateur du graphique"></select><button id="statLatest" title="Revenir à la période de la dernière partie">Dernière partie</button></div>
 <div id="statChart" role="group" aria-label="Choisir une période"></div>
 <div id="statCaption"></div>
+<details class="guide"><summary>Que signifient ces chiffres ?</summary>
+<p><b>Score</b> · Part des points obtenus. Une victoire vaut 1 point, une nulle ½ et une défaite 0.</p>
+<p><b>Précision</b> · Plus tes coups préservent tes chances de gain selon Stockfish, plus cette note est élevée.</p>
+<p><b>Gaffes par partie</b> · Nombre moyen de gaffes sur les parties analysées. Une baisse est favorable.</p>
+<p>Choisis un indicateur pour changer le graphique. Les écarts comparent les deux périodes indiquées.</p></details>
 <button id="statGames"></button>
 </section>
 <div class="statBrief">
@@ -219,10 +227,12 @@
 <div data-view="exercices" hidden>
 <div class="pageHead"><h1>Exercices</h1></div>
 <div class="subnav" role="navigation" aria-label="Exercices">
-<a href="#exercices">Révisions</a><a href="#week">Ma semaine</a><a href="#motifs">Motifs</a>
+<a href="#exercices">Révisions</a><a href="#week">Ma semaine</a><a href="#motifs">Tactiques</a>
 </div>
 <div data-page="exercices" hidden><section id="training" hidden>
-<div><small>Révision espacée · FSRS</small><h2>Problèmes à l’aveugle</h2>
+<div><small>Entraînement personnalisé</small><h2>Trouve le meilleur coup</h2>
+<p class="intro">Rejoue des positions de tes parties sans indice sur le thème.</p>
+<progress id="deckProgress" aria-label="Positions déjà vues" max="1" value="0"></progress>
 <p id="drillStats"></p><p id="dueStats" role="status"></p>
 <details id="fsrsHelp"><summary>Comment fonctionne la révision ?</summary>
 <p>Les positions dues passent avant les nouvelles. FSRS vise 90 % de mémorisation. Une réussite donne « Bien », une autre réponse ou une solution révélée donne « À revoir ». Ajuste la note après le coup si besoin. Reprendre tes difficultés avant la date prévue compte aussi comme une révision.</p>
@@ -234,7 +244,7 @@
 <a class="empty" id="rapidDeck" href="?mode=rapid#exercices" hidden>Ouvrir mes révisions des rapides →</a>
 
 <p class="empty" id="waitDeck">Préparation des exercices…</p>
-<a class="related" href="#week">Voir mes priorités de la semaine →</a>
+<div class="shortcuts"><a href="#week">Mes priorités de la semaine</a><a href="#motifs">Mes erreurs tactiques</a></div>
 </div>
 <div data-page="week" hidden><section id="week" hidden>
 <small class="weekLabel"></small>
@@ -275,18 +285,18 @@
 <p>Pour la tendance, on compare la précision des deux moitiés chronologiques de tes parties analysées dans cette famille. La partie médiane est écartée en cas de nombre impair. Minimum de 3 parties et 15 coups par moitié. Un écart de 3 points marque une progression ou un recul.</p>
 <p>Les plans sont des pistes à vérifier avec toutes les pièces. Un pion passé n’a aucun pion adverse devant lui sur sa colonne ou les colonnes voisines. Un pion isolé n’a aucun pion ami sur les colonnes voisines.</p>
 </details>
-<div id="pawnFamilies"></div>
+<div id="pawnFamilies"></div><button id="moreFamilies" hidden></button>
 </section>
 </div>
 <div data-view="reglages" hidden>
 <div class="pageHead"><h1>Réglages</h1><button id="returnView">← Retour</button></div>
 <div class="settingsGrid">
 <section class="tile"><small id="user"></small><h2>Mes parties</h2>
-<p id="sync"></p><section id="updates" hidden><button id="refresh">Actualiser mes parties</button><button id="rebuild">Réimporter les 6 mois</button><div><div id="feedback" role="status"></div><div id="sharedStatus" role="status"></div></div></section><div id="reader" hidden><label class="picker">Ouvrir un PGN Lichess<input type="file" accept=".pgn" hidden></label> <span>Lecture sur cet appareil uniquement</span></div>
+<p id="sync"></p><section id="updates" hidden><button id="refresh">Actualiser mes parties</button><button id="rebuild">Recharger les 6 derniers mois</button><div><div id="feedback" role="status"></div><div id="sharedStatus" role="status"></div></div></section><div id="reader" hidden><label class="picker">Ouvrir un PGN Lichess<input type="file" accept=".pgn" hidden></label> <span>Lecture sur cet appareil uniquement</span></div>
 </section>
-<section class="tile"><small>Supabase</small><h2>Mes appareils</h2>
+<section class="tile"><small>Supabase</small><h2>Synchronisation</h2><p>Retrouve tes parties et tes révisions sur tes appareils. Les analyses Stockfish restent sur cet appareil.</p>
 <p id="syncStatus" role="status">Progression locale</p>
-<details id="cloud" hidden><summary>Synchroniser mes parties et mes révisions</summary>
+<details id="cloud" hidden><summary>Options de synchronisation</summary>
 <p>Trait sauvegarde tes résultats après chaque réponse et récupère tes révisions au déverrouillage. Les positions dues restent à jouer.</p>
 <div id="sqlSetup" hidden><p>Installation unique · Copie le script, colle-le dans <a href="https://supabase.com/dashboard/project/klibwikaryebnskaiqwf/sql/new" target="_blank" rel="noopener noreferrer">Supabase → SQL Editor</a> et clique sur Run.</p>
 <button id="copySql">Copier le script SQL</button>
