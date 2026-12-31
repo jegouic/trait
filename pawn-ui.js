@@ -1,4 +1,4 @@
-import {analyzePawns,fromFen,classify,features,splitKey,families,quality,lineScores,resultRule,structureChanges} from './pawns.js?v=25';
+import {analyzePawns,fromFen,classify,features,splitKey,families,quality,lineScores,resultRule,structureChanges} from './pawns.js?v=26';
 
 const $=id=>document.getElementById(id);
 function add(box,tag,text='',cls=''){

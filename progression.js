@@ -1,5 +1,5 @@
-import {monthsAgo,periods,iso,day} from './history.js?v=25';
-import {findings,engine,scanGame} from './review.js?v=25';
+import {monthsAgo,periods,iso,day} from './history.js?v=26';
+import {findings,engine,scanGame} from './review.js?v=26';
 
 export function metrics(games,reviews) {
   let errors=0,blunders=0,total=0;
@@ -96,41 +96,81 @@ export function progress(games,reviews,blitz,coach) {
   choice.onchange=from.onchange=to.onchange=draw;
   draw();
 }
-export function batch(games,cache) {
-  const box=document.querySelector('#batch'), button=box.querySelector('button'), label=box.querySelector('span');
+export function batch(list,caches,refresh) {
+  const box=document.querySelector('#batch'), button=box.querySelector('button');
+  const label=box.querySelector('span'), bar=box.querySelector('progress');
+  const count=document.querySelector('#batchCount');
+  box.hidden=!list().length;
   if(box.dataset.running) return;
-  box.hidden=!games.length;
-  if(!games.length) return;
-  let session;
-  button.onclick=async()=>{
-    if(session) {session.stop(); session=null; return;}
-    const refresh=document.querySelector('#refresh');
-    const input=document.querySelector('#reader input');
-    box.dataset.running='yes';
-    document.querySelector('#rebuild').disabled=input.disabled=refresh.disabled=true;
-    button.textContent='Pause';
-    try {
-      session=engine();
-      await session.ready();
-      const reviews=await cache.read();
-      const remaining=games.filter(g=>reviews[g.id]?.scores?.length!==g.moves.length+1);
-      for(const [i,g] of remaining.entries()) {
-        if(!session) break;
-        const result=await scanGame(g,session,(ply,n)=>{
-          label.textContent='Partie '+(i+1)+' / '+remaining.length+' · Position '+(ply+1)+' / '+(n+1);
-        });
-        if(!session) break;
-        await cache.write({[g.id]:result});
+  const controls=['#refresh','#reader input','#rebuild'].map(s=>document.querySelector(s));
+  let paused=false,session;
+  function show(done,total) {
+    bar.max=total||1;
+    bar.value=done;
+    count.textContent=done+' / '+total+' analysées';
+  }
+  async function queue() {
+    const reviews={rapid:await caches.rapid.read(true),blitz:await caches.blitz.read(true)};
+    const games=list();
+    const remaining=games.filter(g=>reviews[g.mode][g.id]?.scores?.length!==g.moves.length+1);
+    show(games.length-remaining.length,games.length);
+    return remaining;
+  }
+  queue().catch(()=>{label.textContent='Cache illisible. Analyse suspendue.';});
+  async function run() {
+    while(!paused) {
+      // La synchronisation peut ajouter des parties pendant le calcul.
+      const remaining=await queue();
+      if(paused || !remaining.length) return;
+      if(!session) {
+        session=engine();
+        await session.ready();
       }
-      label.textContent=session?'Analyse terminée sur cet appareil.':'En pause · Parties terminées conservées.';
+      for(const g of remaining) {
+        if(paused) return;
+        const result=await scanGame(g,session,(ply,n)=>{
+          label.textContent=(g.mode==='rapid'?'Rapide':'Blitz')+' · Partie '+(bar.value+1)+' / '+bar.max+' · Position '+(ply+1)+' / '+(n+1);
+        });
+        if(paused) return;
+        await caches[g.mode].write({[g.id]:result},true);
+        show(bar.value+1,bar.max);
+      }
+    }
+  }
+  button.onclick=async()=>{
+    if(box.dataset.running) {
+      paused=true;
+      button.disabled=true;
+      session?.stop();
+      return;
+    }
+    paused=false;
+    box.dataset.running='yes';
+    for(const el of controls) el.disabled=true;
+    button.textContent='Pause';
+    label.textContent='Vérification des analyses…';
+    let complete=false;
+    try {
+      if(navigator.locks) {
+        await navigator.locks.request('trait.batch',{ifAvailable:true},lock=>{
+          if(!lock) throw Error('Une analyse est déjà en cours dans un autre onglet.');
+          return run();
+        });
+      } else await run();
+      complete=!paused;
+      if(complete) label.textContent='Toutes les parties disponibles sont analysées.';
     } catch(e) {
-      label.textContent=!session?'En pause · Parties terminées conservées.':e.name==='QuotaExceededError'?'Stockage local plein.':'Analyse interrompue. Relance pour reprendre.';
+      label.textContent=e.name==='QuotaExceededError'?'Stockage local plein.':
+        e.message.startsWith('Une analyse')?e.message:'Analyse interrompue. Vérifie le stockage et réessaie.';
     } finally {
+      if(paused) label.textContent='En pause · Parties terminées conservées.';
       session?.stop();
       session=null;
       delete box.dataset.running;
-      document.querySelector('#rebuild').disabled=input.disabled=refresh.disabled=false;
-      button.textContent='Analyser les parties restantes';
+      for(const el of controls) el.disabled=false;
+      button.disabled=false;
+      button.textContent=complete?'Tout analyser':'Reprendre';
+      refresh();
     }
   };
 }

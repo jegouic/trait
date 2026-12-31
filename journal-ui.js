@@ -1,4 +1,4 @@
-import {names,csv,mergeMonths,months} from './journal.js?v=25';
+import {names,csv,mergeMonths,months} from './journal.js?v=26';
 const fmt=(n,d=1)=>n==null?'—':n.toLocaleString('fr-FR',{maximumFractionDigits:d});
 const pct=n=>n==null?'—':fmt(n)+' %';
 const signed=n=>(n>0?'+':'')+fmt(n);

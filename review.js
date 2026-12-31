@@ -1,6 +1,6 @@
-import {gameMap,gamePanel,livePanel,reviewChanges} from './pawn-ui.js?v=25';
-import {inspect,describe} from './brilliance.js?v=25';
-import {classify,explain} from './tactics.js?v=25';
+import {gameMap,gamePanel,livePanel,reviewChanges} from './pawn-ui.js?v=26';
+import {inspect,describe} from './brilliance.js?v=26';
+import {classify,explain} from './tactics.js?v=26';
 import {Chess} from './engine/chess.js';
 
 const el = id => document.getElementById(id);
@@ -308,7 +308,7 @@ export async function openGame(game, cache, target, note, only=false) {
       for (const entry of scores) delete entry.pv;
       report();
       if (cache && !game.pgn) {
-        try { await cache.write(saved); }
+        try { await cache.write({[id]:saved[id]}); }
         catch { if (!closed) el('patterns').textContent += ' Sauvegarde locale indisponible.'; }
       }
     } catch {

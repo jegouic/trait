@@ -187,8 +187,7 @@ const traitUI=(()=>{
   };
   function coverage(){
     const n=games.filter(g=>g.moves?.length&&!reviewed.has(g.id)).length;
-    $('#batchCount').textContent=n?n+' à analyser':games.length?'À jour':'';
-    $('#analysisTools').hidden=!n && !$('#batch').dataset.running;
+    $('#analysisTools').hidden=$('#batch').hidden;
     const link=$('#noTactics a');
     link.href=n?'#batch':'#parties';
     link.textContent=n?'Analyser les parties':'Voir mes parties';

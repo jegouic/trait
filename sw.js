@@ -1,13 +1,13 @@
 // Nouveau nom à chaque publication pour mettre à jour le lot hors ligne en une fois.
 const prefix='trait-shell-'+self.registration.scope+'-';
-const cacheName=prefix+'25';
+const cacheName=prefix+'26';
 const root=new URL(self.registration.scope);
 const files=[
-  'index.html','manifest.webmanifest','interface.js?v=25','install.js?v=25','app.js?v=25','style.css?v=25',
+  'index.html','manifest.webmanifest','interface.js?v=26','install.js?v=26','app.js?v=26','style.css?v=26',
   'icons/trait-180.png','icons/trait-192.png','icons/trait-512.png',
   'lora-latin-wght-normal.woff2','inter-latin-wght-normal.woff2',
   'engine/pieces.ttf','engine/chess.js','fsrs/fsrs.js','carnet.bin',
-  ...['review','practice','sync','brilliance','tactics','coach','progression','repertoire','history','insights','pawns','pawn-ui','journal','journal-ui'].map(name=>name+'.js?v=25'),
+  ...['review','practice','sync','brilliance','tactics','coach','progression','repertoire','history','insights','pawns','pawn-ui','journal','journal-ui'].map(name=>name+'.js?v=26'),
   ...['w','b'].flatMap(side=>[...'rnbqkp'].map(piece=>'pieces/'+side+piece+'.svg')),
   'engine/stockfish-17.1-lite-single-03e3232.js','engine/stockfish-17.1-lite-single-03e3232.wasm'
 ];

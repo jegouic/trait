@@ -9,10 +9,10 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" href="icons/trait-192.png">
 <link rel="apple-touch-icon" href="icons/trait-180.png">
-<script defer src="install.js?v=25"></script>
-<link rel="stylesheet" href="style.css?v=25">
-<script defer src="interface.js?v=25"></script>
-<script defer src="app.js?v=25"></script>
+<script defer src="install.js?v=26"></script>
+<link rel="stylesheet" href="style.css?v=26">
+<script defer src="interface.js?v=26"></script>
+<script defer src="app.js?v=26"></script>
 <header class="mast"><div class="topline"><a id="homeLink" href="#accueil"><img width="34" height="34" alt="" src="icons/trait-192.png"><b id="brand">Trait</b></a>
 <nav id="tabs" aria-label="Navigation principale" hidden>
 <a href="#accueil"><svg viewBox="0 0 24 24" class="symbol" aria-hidden="true"><path d="M3 10 12 3 21 10V21H15V14H9V21H3Z"/></svg><span>Accueil</span></a>
@@ -73,8 +73,8 @@
 <div data-view="parties" hidden>
 <div class="pageHead"><h1>Mes parties <span id="count"></span></h1><a href="#reglages">Import et synchro →</a></div>
 <div id="gamesList">
-<details id="analysisTools"><summary>Analyse en série <span id="batchCount"></span></summary>
-<section id="batch" hidden><button>Analyser les parties restantes</button> <span role="status">Stockfish · profondeur 10</span><p>Garde cet onglet ouvert. Chaque partie terminée est enregistrée sur cet appareil. Tu peux reprendre plus tard.</p></section></details>
+<details id="analysisTools" open hidden><summary>Rapides et blitz <span id="batchCount"></span></summary>
+<section id="batch" hidden><button>Tout analyser</button> <progress aria-label="Parties analysées" value="0" max="1"></progress> <span role="status">Stockfish · profondeur 10</span><p>Stockfish · profondeur 10. Garde cet onglet ouvert. Chaque partie terminée est enregistrée sur cet appareil. Après une pause, seule la partie interrompue recommence.</p></section></details>
 <details class="fold" id="bestMoves" hidden><summary>Mes coups brillants <span></span></summary><section id="highlights" hidden>
 <small>Stockfish · Profondeurs 17 et 21</small>
 

@@ -1,7 +1,7 @@
-import {day,iso,periods} from './history.js?v=25';
-import {metrics} from './progression.js?v=25';
-import {drills,theme} from './tactics.js?v=25';
-import {openGame} from './review.js?v=25';
+import {day,iso,periods} from './history.js?v=26';
+import {metrics} from './progression.js?v=26';
+import {drills,theme} from './tactics.js?v=26';
+import {openGame} from './review.js?v=26';
 
 const stamp=g=>Date.parse(g.date);
 const key=item=>theme(item)+' · '+(item.defend?'Défense':'Attaque');

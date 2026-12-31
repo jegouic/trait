@@ -1,10 +1,10 @@
-import {journal} from './journal.js?v=25';
-import {renderJournal,timeline} from './journal-ui.js?v=25';
-import {phase} from './pawns.js?v=25';
-import {day,iso,monthsAgo} from './history.js?v=25';
-import {pawnPeriod} from './pawn-ui.js?v=25';
-import {groupPositions} from './repertoire.js?v=25';
-import {findings,french} from './review.js?v=25';
+import {journal} from './journal.js?v=26';
+import {renderJournal,timeline} from './journal-ui.js?v=26';
+import {phase} from './pawns.js?v=26';
+import {day,iso,monthsAgo} from './history.js?v=26';
+import {pawnPeriod} from './pawn-ui.js?v=26';
+import {groupPositions} from './repertoire.js?v=26';
+import {findings,french} from './review.js?v=26';
 
 const utc=date=>Date.parse(date?.slice(0,10));
 const sideName=side=>side==='white'?'Blancs':'Noirs';
