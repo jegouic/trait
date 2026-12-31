@@ -1,4 +1,4 @@
-import {names,csv,mergeMonths,months} from './journal.js?v=24';
+import {names,csv,mergeMonths,months} from './journal.js?v=25';
 const fmt=(n,d=1)=>n==null?'—':n.toLocaleString('fr-FR',{maximumFractionDigits:d});
 const pct=n=>n==null?'—':fmt(n)+' %';
 const signed=n=>(n>0?'+':'')+fmt(n);
@@ -71,17 +71,17 @@ function compare(box,j,b,review){
     .sort((a,b)=>b.s.critical-a.s.critical);
   const target=rows[0];
   const lead=add(box,'div','','jLead');
-  add(lead,'small','Bilan de la période');
+  add(lead,'small','À retenir');
   add(lead,'h2',j.days+' jour'+(j.days>1?'s':'')+' de jeu · '+pct(j.winRate)+' de victoires');
   if(j.start!=null){
     const range=add(lead,'div','','jRange');
     add(range,'b','Classement · '+j.start+' → '+(j.end??'—'));
     add(range,'span','Min. '+j.min+' · Max. '+j.max);
-    add(lead,'div','Classements observés sur les parties classées de la sélection.','jNote');
+    range.title='Classements observés sur les parties classées de la sélection.';
   }
   if(reliable){
     const gain=j.all.accuracy-b.all.accuracy;
-    add(lead,'p','Sur les coups analysés, ta précision '+(Math.abs(gain)<0.05?'est stable':gain>0?'progresse de '+fmt(gain)+' points':'recule de '+fmt(-gain)+' points')+' par rapport à la période précédente. Perte moyenne de '+fmt(j.all.acpl)+' cp, contre '+fmt(b.all.acpl)+' auparavant.');
+    add(lead,'p','Précision '+signed(gain)+' pts · Perte moyenne de '+fmt(j.all.acpl)+' cp contre '+fmt(b.all.acpl)+' auparavant.');
   }
   if(target?.s.example&&target.s.critical>0){
     const {s,i}=target;
@@ -114,12 +114,14 @@ function qualityTable(box,j,b,review){
   table(errors,['Perte','Ouv.','Milieu','Finale'],['0 cp','1–10','11–25','26–50','51–100','101–200','201–500','> 500'].map((l,i)=>[l,...j.phases.map(r=>pct(r.moves?100*r.buckets[i]/r.moves:null))]));
   j.phases.forEach((c,i)=>{if(c.example) replay(errors,c.example,review,names[i]);});
 }
-export function renderJournal(box,j,b,review){
+export function renderJournal(box,summary,j,b,review){
   const opened=[...box.querySelectorAll('details')].map(e=>e.open);
   box.replaceChildren();
   box.hidden=!j.n;
+  summary.replaceChildren();
+  summary.hidden=!j.n;
   if(!j.n) return;
-  compare(box,j,b,review);
+  compare(summary,j,b,review);
   if(!j.analyzed){
     add(box,'p','Une analyse complète est nécessaire pour mesurer la qualité des coups et les finales.','jNote');
     return;
@@ -199,17 +201,17 @@ function objective(box,rows,state){
 }
 
 export function timeline(box,games,reviews,history,blitz){
-  const isOpen=box.open;
   const referenceOpen=box.querySelector('details')?.open;
   const pending=box.querySelector('.jSettings:not([hidden])');
   const draft=pending?[pending.querySelector('select').value,pending.querySelector('input').value]:null;
   box.replaceChildren();
   const data=mergeMonths(history?.saved||{},months(games,reviews));
   const keys=Object.keys(data).sort().reverse();
-  add(box,'summary','Mon suivi mensuel · '+(blitz?'Blitz':'Rapides'));
+  add(box,'h2','Mon suivi mensuel · '+(blitz?'Blitz':'Rapides'));
   add(box,'p','Toutes couleurs et ouvertures de cette cadence. Les mois reflètent les parties chargées et peuvent être incomplets. '+(history?.available?'Les bilans sont conservés chiffrés sur cet appareil, même après six mois.':'Les bilans affichés dépendent des parties accessibles.'),'jNote');
   if(history?.saveGoal) objective(box,data,history);
   if(keys.length){
+    add(box,'h3','Historique et export');
     table(box,['Mois','Parties','Fin','Précision','Perte (cp)'],keys.map(k=>{
       const r=data[k];
       return [date(k),r.n,r.end,pct(r.accuracy),fmt(r.acpl)];
@@ -227,7 +229,6 @@ export function timeline(box,games,reviews,history,blitz){
     add(part,'p','Classeur et bilans personnels · tes anciens calculs de précision et les cadences peuvent différer. Ces repères restent séparés des statistiques de Trait. Le mois de janvier ambigu est exclu.','jNote');
     table(part,['Mois','Début','Fin','Pic','Précision','Perte (cp)'],history.references.map(([m,start,end,min,max,acc,cp])=>[date(m),start,end,max,pct(acc),fmt(cp,2)]));
   }
-  box.open=isOpen;
   if(referenceOpen&&box.querySelector('details')) box.querySelector('details').open=true;
   if(draft&&box.querySelector('.jSettings')){
     const controls=box.querySelector('.jSettings'),select=controls.querySelector('select');

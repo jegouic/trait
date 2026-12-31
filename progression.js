@@ -1,5 +1,5 @@
-import {monthsAgo,periods,iso,day} from './history.js?v=24';
-import {findings,engine,scanGame} from './review.js?v=24';
+import {monthsAgo,periods,iso,day} from './history.js?v=25';
+import {findings,engine,scanGame} from './review.js?v=25';
 
 export function metrics(games,reviews) {
   let errors=0,blunders=0,total=0;

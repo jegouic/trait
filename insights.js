@@ -1,10 +1,10 @@
-import {journal} from './journal.js?v=24';
-import {renderJournal,timeline} from './journal-ui.js?v=24';
-import {phase} from './pawns.js?v=24';
-import {day,iso,monthsAgo} from './history.js?v=24';
-import {pawnPeriod} from './pawn-ui.js?v=24';
-import {groupPositions} from './repertoire.js?v=24';
-import {findings,french} from './review.js?v=24';
+import {journal} from './journal.js?v=25';
+import {renderJournal,timeline} from './journal-ui.js?v=25';
+import {phase} from './pawns.js?v=25';
+import {day,iso,monthsAgo} from './history.js?v=25';
+import {pawnPeriod} from './pawn-ui.js?v=25';
+import {groupPositions} from './repertoire.js?v=25';
+import {findings,french} from './review.js?v=25';
 
 const utc=date=>Date.parse(date?.slice(0,10));
 const sideName=side=>side==='white'?'Blancs':'Noirs';
@@ -165,18 +165,18 @@ export function createStats(panel,{showGames,review,openPawns}){
   q('newer').onclick=()=>changePeriod(shift(bucket(utc(date.value),unit),unit,1));
   date.onchange=()=>date.value?changePeriod(utc(date.value)):draw();
   q('statLatest').onclick=jump;
-  q('jumpJournal').onclick=()=>q('journal').scrollIntoView();
-  q('statJumpBook').onclick=()=>{
-    const section=panel.querySelector('.statBook');
-    section.scrollIntoView();
-    section.focus({preventScroll:true});
-  };
+  const toggle=q('statFilterToggle');
+  toggle.onclick=()=>toggle.setAttribute('aria-expanded',String(toggle.getAttribute('aria-expanded')!=='true'));
+  const metricChoice=q('statMetric');
+  const primary=['score','accuracy','gaffes'];
+  for(const [key,[,title]] of Object.entries(measures)) metricChoice.add(new Option(title,key));
+  metricChoice.onchange=()=>{metric=metricChoice.value;draw();};
   q('statReset').onclick=()=>{
     choice.value=side.value='';
     detail.value='family';
     limit=5;
     draw();
-    side.focus({preventScroll:true});
+    (side.offsetWidth?side:toggle).focus({preventScroll:true});
   };
   for(const btn of panel.querySelectorAll('[data-step]')) btn.onclick=()=>{
     unit=btn.dataset.step;
@@ -201,7 +201,9 @@ export function createStats(panel,{showGames,review,openPawns}){
     q('statDateLabel').textContent=periodLabel(start,unit);
     for(const btn of panel.querySelectorAll('[data-step]')) btn.setAttribute('aria-pressed',String(btn.dataset.step===unit));
     const filters=selected();
-    q('statReset').hidden=!side.value&&!choice.value;
+    const count=Number(!!side.value)+Number(!!choice.value);
+    toggle.textContent=count?'Filtres ('+count+')':'Filtres';
+    q('statReset').hidden=!count;
     q('statReset').textContent=[filters.family||filters.variant,side.value&&sideName(side.value)].filter(Boolean).join(' · ')+' ×';
     q('statReset').setAttribute('aria-label','Effacer les filtres de couleur et d’ouverture');
     const subset=games.filter(matchScope({...filters,start:floor,end:today+day}));
@@ -228,41 +230,53 @@ export function createStats(panel,{showGames,review,openPawns}){
       for(const n of [a.w,a.d,a.l]) el(bar,'i').style.width=n*100/a.n+'%';
     }
     const shown=clear(q('statKpis'));
-    for(const [key,[label,,format]] of Object.entries(measures)){
+    for(const key of primary){
+      const [label,,format]=measures[key];
       const btn=action(shown,'',()=>{metric=key;draw();q('statKpis').querySelector('[aria-pressed=true]').focus({preventScroll:true});});
       btn.setAttribute('aria-pressed',String(key===metric));
-      el(btn,'span',key==='earlyRate'?'Erreur ou gaffe dans les 10 premiers coups':label);
+      el(btn,'span',label);
       el(btn,'b',a[key]==null?'—':format(a[key]));
       const diff=difference(a,b,key);
-      const dir=(a[key]-b[key])*(key==='acpl'||key==='gaffes'||key==='faults'||key==='earlyRate'?-1:1);
-      el(btn,'span',diff,diff==='—'||!dir||key==='n'?'':dir>0?'up':'down');
+      const dir=(a[key]-b[key])*(key==='gaffes'?-1:1);
+      if(diff!=='—') el(btn,'span',diff,!dir?'':dir>0?'up':'down');
     }
     const note=(start===final?' · Période en cours':start===first?' · Période partielle':'');
     const before=b.n?'Comparaison avec '+periodLabel(prev,unit)+' ('+plural(b.n,'partie')+')'+(prev===first?' · Période précédente partielle':''):'Pas de parties sur la période précédente';
-    el(summary,'span',(a.n?'':' · ')+before+note,'compareNote');
+    el(summary,'span',before+note,'compareNote');
     // Garder la période choisie visible, avec deux points de contexte à droite si possible.
     const recent=bucket(fallback?utc(fallback.date):today,unit);
     const stop=Math.min(final,Math.max(shift(first,unit,6),start,Math.min(shift(start,unit,2),recent)));
     const series=Array.from({length:7},(_,i)=>shift(stop,unit,i-6)).filter(k=>k>=first);
     chart(series,at,start);
+    if(!primary.includes(metric)){
+      const [label,,format]=measures[metric],change=difference(a,b,metric);
+      const value=a[metric]==null?'—':format(a[metric]);
+      const caption=q('statCaption');
+      caption.textContent=label+' · '+value+(change==='—'?'':' ('+change+')')+' · '+caption.textContent;
+    }
     const list=q('statGames');
     list.hidden=!a.n;
-    q('jumpJournal').hidden=!a.n;
+    q('emptyPhase').hidden=!!a.n;
+    q('phaseHint').textContent=a.eligible?a.report.edge.wins+' / '+a.eligible+' finales converties':'Précision et temps';
+    q('errorHint').textContent=a.analyzed?plural(a.errors,'erreur')+' · '+plural(a.blunders,'gaffe'):'Coups à revoir';
+    q('bookHint').textContent=plural(new Set(a.openings.map(o=>o.name)).size,detail.value==='family'?'famille':'variante');
     list.textContent='Voir '+(a.n===1?'la partie':'les '+a.n+' parties')+' →';
     list.onclick=()=>showGames({
       matches:matchScope({...filters,start:Math.max(start,floor),end:Math.min(end,today+day)}),
       label:[periodLabel(start,unit),filters.side&&sideName(filters.side),filters.family||filters.variant].filter(Boolean).join(' · ')
     });
-    renderJournal(q('journal'),a.report,b.report,review);
+    renderJournal(q('journal'),q('takeaway'),a.report,b.report,review);
     work(a,b);
     repeated(bins.get(start)||[]);
     book(a,b);
-    pawnPeriod(q('pawnStats'),bins.get(start)||[],reviews,bins.get(prev)||[],openPawns);
+    const structures=pawnPeriod(q('pawnStats'),bins.get(start)||[],reviews,bins.get(prev)||[],openPawns);
+    q('pawnHint').textContent=plural(structures,'structure');
   }
   function chart(series,at,start){
     const box=clear(q('statChart'));
     const [,title,format]=measures[metric];
-    q('statMetric').textContent=title;
+    metricChoice.value=metric;
+    metricChoice.title=title;
     box.classList.toggle('signedChart',metric==='delta');
     const peak=['accuracy','endRate','score','convert','earlyRate'].includes(metric)?100:Math.max(1,...series.map(t=>Math.abs(at(t)[metric]??0)));
     for(const t of series){
@@ -354,36 +368,47 @@ export function createStats(panel,{showGames,review,openPawns}){
     }
   }
   function book(a,b){
+    const expanded=new Set([...q('statRows').querySelectorAll('details[open]')].map(e=>e.dataset.item));
     const rows=clear(q('statRows'));
     const before=new Map(b.openings.map(x=>[x.key,x]));
-    q('statBookHint').textContent=a.openings.length?'Sélectionne une ouverture pour suivre son évolution avec cette couleur. Les écarts comparent les deux périodes.':'Aucune ouverture renseignée sur cette sélection.';
+    q('statBookHint').textContent=a.openings.length?'Ouvre une ligne pour voir la précision par phase ou filtrer le bilan.':'Aucune ouverture renseignée sur cette sélection.';
     for(const item of a.openings.slice(0,limit)){
       const old=before.get(item.key);
-      const row=action(rows,'',()=>{
+      const group=el(rows,'details','','openingGroup');
+      group.dataset.item=item.key;
+      group.open=expanded.has(item.key);
+      const row=el(group,'summary','','openingLine');
+      const text=el(row,'span');
+      el(text,'b',item.name);
+      el(text,'span',sideName(item.side)+' · '+plural(item.n,'partie'));
+      if(item.priority) el(text,'em','À revoir');
+      const stats=el(row,'span');
+      el(stats,'b',pct(item.score));
+      el(stats,'span','des points');
+      el(row,'span','›','bookArrow');
+      const body=el(group,'div','','openingStats');
+      const diff=old?difference(item,old,'score'):'—';
+      el(body,'p',item.w+' V / '+item.d+' N / '+item.l+' D · '+pct(100*item.w/item.n)+' de victoires'+(item.n<3?' · Peu joué':''));
+      if(diff!=='—') el(body,'p','Écart de score sur la période · '+diff);
+      const parts=a.report.openings.get(item.key);
+      if(parts){
+        const grid=el(body,'div','','openingGrid');
+        for(const title of ['Phase','Précision','Perte / coup']) el(grid,'b',title);
+        parts.forEach((v,i)=>{
+          el(grid,'span',['Ensemble','Ouverture','Milieu','Finale'][i]);
+          el(grid,'span',pct(v.accuracy));
+          el(grid,'span',v.acpl==null?'—':fmt(v.acpl)+' cp');
+        });
+      }
+      el(body,'p',item.analyzed?'Erreur ou gaffe avant le 11ᵉ coup · '+item.early+' / '+item.analyzed+' analysées':'Aucune analyse complète');
+      action(body,'Filtrer le bilan sur cette ouverture →',()=>{
         side.value=item.side;
         choice.value=JSON.stringify({[detail.value]:item.name});
         if(detail.value==='family') detail.value='variant';
         limit=5;
         draw();
-        panel.scrollIntoView();
-        choice.focus({preventScroll:true});
-      },'openingLine');
-      const text=el(row,'span');
-      el(text,'b',item.name);
-      el(text,'span',sideName(item.side)+' · '+plural(item.n,'partie')+' · '+item.w+' V / '+item.d+' N / '+item.l+' D');
-      const parts=a.report.openings.get(item.key);
-      if(parts){
-        el(text,'span',pct(parts[0].accuracy)+' de précision · '+fmt(parts[0].acpl)+' cp perdus par coup');
-        el(text,'span',parts.slice(1).map((p,i)=>['Ouv.','Milieu','Finale'][i]+' '+pct(p.accuracy)+' / '+fmt(p.acpl)+' cp').join(' · '),'jOpening');
-      }
-      if(item.priority) el(text,'em','À revoir');
-      el(text,'span',item.analyzed?'Erreur ou gaffe avant le 11ᵉ coup · '+item.early+' / '+item.analyzed+' analysées':'Aucune analyse complète');
-      const stats=el(row,'span');
-      el(stats,'b',pct(item.score));
-      el(stats,'span',pct(100*item.w/item.n)+' V');
-      el(stats,'span',old?difference(item,old,'score'):'—');
-      if(item.n<3) el(stats,'span','Peu joué');
-      el(row,'span','›','bookArrow');
+        location.hash='statistiques';
+      });
     }
     q('statMore').hidden=a.openings.length<=5;
     q('statMore').textContent=limit===5?'Tout afficher ('+a.openings.length+')':'Réduire';

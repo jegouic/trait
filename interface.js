@@ -9,51 +9,58 @@ const traitUI=(()=>{
     return child;
   };
   const views=[...document.querySelectorAll('[data-view]')];
+  const pages=[...document.querySelectorAll('[data-page]')];
+  const reports=[...document.querySelectorAll('[data-report]')];
+  const aliases=new Map(Object.entries({
+    bilan:'statistiques',trajectory:'progression',coach:'progression',monthly:'objectifs',
+    repertoire:'ouvertures',training:'exercices',tactics:'motifs',batch:'parties'
+  }));
   const positions=new Map();
-  let active,back='accueil',fast=false,games=[],reviewed,open;
-  const aliases={structures:'parties',statistiques:'parties',batch:'parties',training:'exercices',week:'exercices',repertoire:'ouvertures',trajectory:'bilan'};
+  let active,current,back='accueil',fast=false,games=[],reviewed,open;
   function route(){
     if($('#workspace').hidden) return;
     const target=location.hash.slice(1);
-    const requested=aliases[target]||target;
-    const next=views.some(v=>v.dataset.view===requested)?requested:'accueil';
-    if(active && active!==next) {
-      positions.set(active,scrollY);
-      if(next==='reglages') back=active==='parties' && !$('#structures').hidden?'structures':active==='parties' && !$('#statistiques').hidden?'statistiques':active;
+    const report=reports.find(r=>r.dataset.report===target);
+    const requested=report?'statistiques':aliases.get(target)||target;
+    const sub=pages.find(v=>v.dataset.page===requested);
+    const view=sub?.closest('[data-view]')||views.find(v=>v.dataset.view===requested)||views[0];
+    const page=sub?.dataset.page||view.dataset.view;
+    const next=report?target:target==='batch'?'batch':page;
+    if(current==='stats-ouvertures'&&next==='statistiques'&&$('#statReset').hidden===false){
+      positions.delete('statistiques');
     }
-    active=next;
-    for(const view of views) view.hidden=view.dataset.view!==active;
-    for(const a of document.querySelectorAll('#tabs a,#settingsLink')){
-      if(a.hash==='#'+active) a.setAttribute('aria-current','page');
+    if(current && current!==next){
+      positions.set(current,scrollY);
+      if(next==='reglages') back=current;
+    }
+    active=view.dataset.view;
+    current=next;
+    for(const node of views) node.hidden=node!==view;
+    for(const node of pages) node.hidden=node!==sub;
+    for(const node of reports) node.hidden=node!==report;
+    $('#statDetail').hidden=!report;
+    $('.statLayout').hidden=!!report;
+    for(const a of document.querySelectorAll('#tabs a,#settingsLink,.subnav a')){
+      const selected=a.closest('.subnav')?page:active;
+      if(a.hash==='#'+selected) a.setAttribute('aria-current','page');
       else a.removeAttribute('aria-current');
     }
-    const stats=target==='statistiques',pawns=target==='structures';
-    if(active==='parties'){
-      $('#statistiques').hidden=!stats;
-      $('#structures').hidden=!pawns;
-      $('#gamesList').hidden=$('#count').hidden=stats||pawns;
-      for(const a of document.querySelectorAll('.gamesSwitch a')){
-        if(a.hash===(stats||pawns?'#'+target:'#parties')) a.setAttribute('aria-current','page');
-        else a.removeAttribute('aria-current');
-      }
+    if(report){
+      $('#detailTitle').textContent=$('.statLinks a[href="#'+target+'"] span').textContent;
     }
-    for(const a of document.querySelectorAll('#speeds a')) a.hash=stats||pawns?target:active;
-    if(target==='batch') $('#analysisTools').open=true;
-    const section=views.find(v=>!v.hidden);
-    section.tabIndex=-1;
-    section.focus({preventScroll:true});
-    if(active==='parties' && target!=='batch') scrollTo(0,0);
-    else if(Object.hasOwn(aliases,target)) {
-      const block=target==='batch'?$('#analysisTools'):document.getElementById(target);
-      if(block.hidden) scrollTo(0,0);
-      else block.scrollIntoView({block:'start'});
-    } else scrollTo(0,positions.get(active)||0);
+    for(const a of document.querySelectorAll('#speeds a')) a.hash=current;
+    view.tabIndex=-1;
+    view.focus({preventScroll:true});
+    if(current==='batch'&&!$('#analysisTools').hidden){
+      $('#analysisTools').open=true;
+      $('#analysisTools').scrollIntoView();
+    }else scrollTo(0,positions.get(current)||0);
   }
   window.addEventListener('hashchange',route);
   if('scrollRestoration' in history) history.scrollRestoration='manual';
   $('#returnView').onclick=()=>{location.hash=back;};
-  for(const a of document.querySelectorAll('#tabs a,#homeLink')) a.onclick=e=>{
-    if(a.hash==='#'+active && !['#statistiques','#structures'].includes(location.hash)){e.preventDefault();scrollTo(0,0);}
+  for(const a of document.querySelectorAll('#tabs a,#homeLink,.subnav a,.statLinks a,.related,.snapshot')) a.onclick=e=>{
+    if(a.hash==='#'+current && a.hash===location.hash){e.preventDefault();scrollTo(0,0);}
     else positions.delete(a.hash.slice(1));
   };
   for(const a of document.querySelectorAll('#speeds a')) a.onclick=e=>{
@@ -71,6 +78,7 @@ const traitUI=(()=>{
     route();
   }
   function focus(){
+    $('#waitDeck').hidden=fast||!$('#training').hidden||$('#speeds').hidden;
     const practice=$('#practice'),main=$('#primary'),ready=!$('#training').hidden && !practice.disabled;
     const due=parseInt($('#dueStats').textContent,10)||0;
     $('#focusLabel').textContent=fast?'Blitz':'Entraînement';
@@ -128,6 +136,7 @@ const traitUI=(()=>{
     if(!games.length) el(list,'a','Vérifier l’import des parties →','empty').href='#reglages';
   }
   function priorities(){
+    $('#emptyWeek').hidden=!$('#week').hidden;
     const list=$('#tasks');
     list.replaceChildren();
     if(!$('#week').hidden) for(const [i,task] of [...document.querySelectorAll('#week .task')].entries()) {
@@ -186,6 +195,7 @@ const traitUI=(()=>{
   }
   return {
     showWorkspace,coverage,
+    get active(){return active;},
     render(rows,ids,review) {
       games=rows;reviewed=ids;open=review;
       $('#noReport').hidden=$('#noOpenings').hidden=!!rows.length;

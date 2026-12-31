@@ -1,7 +1,7 @@
-import {day,iso,periods} from './history.js?v=24';
-import {metrics} from './progression.js?v=24';
-import {drills,theme} from './tactics.js?v=24';
-import {openGame} from './review.js?v=24';
+import {day,iso,periods} from './history.js?v=25';
+import {metrics} from './progression.js?v=25';
+import {drills,theme} from './tactics.js?v=25';
+import {openGame} from './review.js?v=25';
 
 const stamp=g=>Date.parse(g.date);
 const key=item=>theme(item)+' · '+(item.defend?'Défense':'Attaque');
@@ -227,7 +227,7 @@ export function createCoach(blitz,cache) {
       if(!other.length) info.append(' Aucune partie disponible dans l’autre cadence.');
       else if(!other.some(g=>analyzed(g,otherReviews[g.id]))) info.append(' Lance les analyses dans l’autre cadence pour comparer les erreurs.');
       const link=add(body,'a',blitz?'Ouvrir les rapides':'Ouvrir les blitz');
-      link.href='?mode='+(blitz?'rapid':'blitz')+'#bilan';
+      link.href='?mode='+(blitz?'rapid':'blitz')+'#progression';
       return;
     }
     if(tab==='fsrs') {

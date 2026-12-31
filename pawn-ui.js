@@ -1,4 +1,4 @@
-import {analyzePawns,fromFen,classify,features,splitKey,families,quality,lineScores,resultRule,structureChanges} from './pawns.js?v=24';
+import {analyzePawns,fromFen,classify,features,splitKey,families,quality,lineScores,resultRule,structureChanges} from './pawns.js?v=25';
 
 const $=id=>document.getElementById(id);
 function add(box,tag,text='',cls=''){
@@ -201,7 +201,6 @@ export function pawnPeriod(box,games,reviews,previous,review){
   box.replaceChildren();
   const rows=[...analyzePawns(games,reviews).rows.values()].filter(r=>r.family.id!=='start');
   const prior=analyzePawns(previous,reviews).rows;
-  add(box,'h2','Structures de pions');
   add(box,'p','Tes coups dans la sélection · évolution de la précision par rapport à la période précédente.','pawnMuted');
   add(box,'p','Victoires · '+resultRule,'pawnMuted');
   rows.sort((a,b)=>generic.has(a.family.id)-generic.has(b.family.id)||b.decisions-a.decisions);
@@ -227,6 +226,7 @@ export function pawnPeriod(box,games,reviews,previous,review){
     e.currentTarget.hidden=true;
   },'pawnLink');
   add(box,'a','Répertoire et plans des deux camps →','pawnLink').href='#structures';
+  return new Set(rows.map(r=>r.family.id)).size;
 }
 export function createDirectory(open){
   $('pawnRule').textContent=resultRule;

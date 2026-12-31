@@ -1,4 +1,4 @@
-import {quality} from './pawns.js?v=24';
+import {quality} from './pawns.js?v=25';
 
 export const names=['Ouverture','Milieu de jeu','Finale'];
 export const limits=[0,10,25,50,100,200,500,Infinity];

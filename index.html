@@ -9,12 +9,18 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" href="icons/trait-192.png">
 <link rel="apple-touch-icon" href="icons/trait-180.png">
-<script defer src="install.js?v=24"></script>
-<link rel="stylesheet" href="style.css?v=24">
-<script defer src="interface.js?v=24"></script>
-<script defer src="app.js?v=24"></script>
+<script defer src="install.js?v=25"></script>
+<link rel="stylesheet" href="style.css?v=25">
+<script defer src="interface.js?v=25"></script>
+<script defer src="app.js?v=25"></script>
 <header class="mast"><div class="topline"><a id="homeLink" href="#accueil"><img width="34" height="34" alt="" src="icons/trait-192.png"><b id="brand">Trait</b></a>
-<nav id="tabs" aria-label="Navigation principale" hidden><a href="#accueil"><svg viewBox="0 0 24 24" class="symbol" aria-hidden="true"><path d="M3 10 12 3 21 10V21H15V14H9V21H3Z"/></svg><span>Accueil</span></a><a href="#parties"><svg viewBox="0 0 24 24" class="symbol" aria-hidden="true"><path d="M5 3h14v18H5zM9 8h6M9 12h6M9 16h3"/></svg><span>Parties</span></a><a href="#exercices"><svg viewBox="0 0 24 24" class="symbol" aria-hidden="true"><path d="M12 3a9 9 0 1 0 9 9M12 7a5 5 0 1 0 5 5M12 12l6-6h3l1-4-4 1v3"/></svg><span>Exercices</span></a><a href="#ouvertures"><svg viewBox="0 0 24 24" class="symbol" aria-hidden="true"><path d="M12 6Q8 3 2 5v15q5-2 10 1 5-3 10-1V5q-5-2-10 1v15"/></svg><span>Ouvertures</span></a><a href="#bilan"><svg viewBox="0 0 24 24" class="symbol" aria-hidden="true"><path d="M3 3v18h18M7 16v-4m6 4V5m6 11V9"/></svg><span>Bilan</span></a></nav>
+<nav id="tabs" aria-label="Navigation principale" hidden>
+<a href="#accueil"><svg viewBox="0 0 24 24" class="symbol" aria-hidden="true"><path d="M3 10 12 3 21 10V21H15V14H9V21H3Z"/></svg><span>Accueil</span></a>
+<a href="#parties"><svg viewBox="0 0 24 24" class="symbol" aria-hidden="true"><path d="M5 3h14v18H5zM9 8h6M9 12h6M9 16h3"/></svg><span>Parties</span></a>
+<a href="#statistiques"><svg viewBox="0 0 24 24" class="symbol" aria-hidden="true"><path d="M3 3v18h18M7 16v-4m6 4V5m6 11V9"/></svg><span>Statistiques</span></a>
+<a href="#exercices"><svg viewBox="0 0 24 24" class="symbol" aria-hidden="true"><path d="M12 3a9 9 0 1 0 9 9M12 7a5 5 0 1 0 5 5M12 12l6-6h3l1-4-4 1v3"/></svg><span>Exercices</span></a>
+<a href="#ouvertures"><svg viewBox="0 0 24 24" class="symbol" aria-hidden="true"><path d="M12 6Q8 3 2 5v15q5-2 10 1 5-3 10-1V5q-5-2-10 1v15"/></svg><span>Répertoire</span></a>
+</nav>
 <div id="speeds" hidden><a href="?mode=rapid">Rapides</a><a href="?mode=blitz">Blitz</a></div>
 
 <a id="settingsLink" href="#reglages" aria-label="Réglages et synchronisation" title="Réglages et synchronisation" hidden><svg viewBox="0 0 24 24" class="symbol" aria-hidden="true"><path d="M10 2h4l.7 2.5 2 .9 2.4-1.1 2.5 3.8-1.9 1.8v4.2l1.9 1.8-2.5 3.8-2.4-1.1-2 .9L14 22h-4l-.7-2.5-2-.9-2.4 1.1-2.5-3.8 1.9-1.8V9.9L2.4 8.1l2.5-3.8 2.4 1.1 2-.9ZM15.5 12a3.5 3.5 0 1 1-7 0 3.5 3.5 0 1 1 7 0"/></svg></a>
@@ -56,7 +62,7 @@
 <path fill="none" stroke="#bcc7ad" d="M235 144q23 6 48 0m-38-62q0-11 11-13m-4 44-6 22"/>
 </g></svg>
 </section>
-<a href="#bilan" class="snapshot tile">
+<a href="#progression" class="snapshot tile">
 <div class="tileHead"><small id="ratingLabel">Classement</small><span aria-hidden="true">→</span></div>
 <div class="ratingLine"><b id="homeRating">—</b><span id="homeDelta"></span></div>
 <svg id="mini" aria-hidden="true" viewBox="0 0 300 60" preserveAspectRatio="none"><path fill="#dbe6db"/><polyline fill="none" stroke="#416954" stroke-width="2.5" stroke-linejoin="round" vector-effect="non-scaling-stroke"/></svg>
@@ -66,75 +72,6 @@
 </div>
 <div data-view="parties" hidden>
 <div class="pageHead"><h1>Mes parties <span id="count"></span></h1><a href="#reglages">Import et synchro →</a></div>
-<div class="gamesSwitch" aria-label="Vue des parties" role="group">
-<a href="#parties"><svg class="symbol" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5h13M8 12h13M8 19h13M3 5h1M3 12h1M3 19h1"/></svg>Liste</a>
-<a href="#statistiques"><svg class="symbol" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10m6 10V4m6 16v-7m5 7H2"/></svg>Statistiques</a>
-<a href="#structures"><img width="19" height="19" src="pieces/wp.svg" alt="">Structures</a>
-</div>
-<section id="structures" hidden aria-label="Répertoire des structures de pions">
-<div class="pawnTitle"><h2>Structures de pions</h2><div class="statRange" role="group" aria-label="Ta couleur"><button data-pawn-side="white" aria-pressed="true">Blancs</button><button data-pawn-side="black" aria-pressed="false">Noirs</button></div></div>
-<div class="pawnFilters">
-<input type="search" id="pawnSearch" placeholder="Chercher une structure" aria-label="Chercher une structure">
-<select id="pawnSort" aria-label="Filtrer les structures"><option value="all">Toutes les familles</option><option value="played">Rencontrées</option><option value="results">Avec résultats en milieu de jeu</option><option value="work">À travailler ou consolider</option><option value="improving">En progrès</option><option value="alpha">De A à Z</option></select>
-<select id="pawnPeriod" aria-label="Période des structures"><option value="all">6 mois</option><option value="90">90 jours</option><option value="30">30 jours</option><option value="7">7 jours</option></select>
-</div>
-<p id="pawnSummary" role="status">Lecture des parties…</p>
-<details class="pawnMethod"><summary>Comment lire tes résultats ?</summary>
-<p>Chaque décision est rattachée à une seule famille avant ton coup, même si tu déplaces une pièce autre qu’un pion. Les familles décrivent des formes de pions, quelle que soit l’ouverture. Une partie peut en traverser plusieurs. Les miniatures illustrent les modèles. Déplie une fiche pour consulter tes configurations exactes.</p>
-<p><b>Victoires en milieu de jeu.</b> <span id="pawnRule"></span> Une partie compte une seule fois par famille ou configuration, même si elle revient. On divise les victoires par le nombre de parties retenues, nulles comprises. V, N et D indiquent les victoires, nulles et défaites. Les résultats incluent les parties sans analyse. Les autres indicateurs restent calculés sur tous les coups évalués.</p>
-<p>Sur les analyses Stockfish complètes, un bon coup est le premier choix du moteur ou un coup qui perd moins de 5 points de chances de gain. La précision est la moyenne des notes par coup de Trait. Pour une perte de L points, la note vaut 103,1668 × exp(−0,04354 × L) − 3,1668, limitée entre 0 et 100. Les scores incluent la tactique et dépendent de la profondeur.</p>
-<p>« Solide » demande au moins 85 % sur les deux mesures. « À travailler » indique moins de 70 % de bons coups ou moins de 75 % de précision. Entre les deux, la structure est à consolider. Il faut au moins 3 parties et 15 coups analysés pour afficher un niveau.</p>
-<p>Pour la tendance, on compare la précision des deux moitiés chronologiques de tes parties analysées dans cette famille. La partie médiane est écartée en cas de nombre impair. Minimum de 3 parties et 15 coups par moitié. Un écart de 3 points marque une progression ou un recul.</p>
-<p>Les plans sont des pistes à vérifier avec toutes les pièces. Un pion passé n’a aucun pion adverse devant lui sur sa colonne ou les colonnes voisines. Un pion isolé n’a aucun pion ami sur les colonnes voisines.</p>
-</details>
-<div id="pawnFamilies"></div>
-</section>
-<section id="statistiques" hidden aria-label="Statistiques des parties">
-<div class="statControls">
-<div class="statRange" role="group" aria-label="Regrouper par">
-<button data-step="day">Jour</button><button data-step="week" aria-pressed="true">Semaine</button><button data-step="month">Mois</button>
-</div>
-<select id="statSide" aria-label="Couleur étudiée"><option value="">Deux couleurs</option><option value="white">Blancs</option><option value="black">Noirs</option></select>
-<select id="statOpening" aria-label="Ouverture étudiée"><option value="">Toutes les ouvertures</option></select>
-</div>
-<div class="statJump"><button id="statReset" hidden>Effacer la sélection ×</button><button id="jumpJournal">Bilan et finales ↓</button><button id="statJumpBook">Mes ouvertures ↓</button></div>
-<details class="tile" id="monthly"></details>
-<div class="statLayout">
-<section class="tile statTrend">
-<div class="statDate"><button id="older" aria-label="Période précédente">‹</button>
-<label><span id="statDateLabel"></span><input id="statDate" type="date" aria-label="Aller à une date"></label>
-<button id="newer" aria-label="Période suivante">›</button></div>
-<div id="statSummary" aria-live="polite"></div>
-<div id="statKpis" role="group" aria-label="Choisir la mesure du graphique"></div>
-<div class="statLine"><h2 id="statMetric"></h2><button id="statLatest">Dernière partie</button></div>
-<div id="statChart" role="group" aria-label="Choisir une période"></div>
-<div id="statCaption"></div>
-<button id="statGames"></button>
-</section>
-<section class="tile statWork">
-<small>Entraînement</small><h2>À travailler</h2>
-<div id="statFocus"></div>
-<div id="statRepeat" hidden></div>
-<div id="statPhases"></div>
-<div id="statConvert"></div>
-</section>
-</div>
-<section class="tile" id="journal" hidden></section>
-<section class="tile" id="pawnStats" aria-label="Structures sur la période"></section>
-<section class="tile statBook" tabindex="-1">
-<div class="statLine"><h2>Mes ouvertures</h2>
-<select id="statGroup" aria-label="Détail des ouvertures"><option value="family">Par famille</option><option value="variant">Par variante</option></select></div>
-<p id="statBookHint"></p>
-<div id="statRows"></div>
-<button id="statMore"></button>
-</section>
-<details class="fold"><summary>Comment lire les chiffres ?</summary>
-<p>Les périodes suivent les dates UTC de Lichess. Les semaines commencent le lundi. La première et la dernière période peuvent être incomplètes. Le bilan s’ouvre sur ta dernière partie enregistrée dans cette cadence. Les filtres de la liste sont indépendants.</p>
-<p>Une nulle rapporte un demi-point. Le score est le pourcentage des points possibles. Les variations de classement additionnent les gains et pertes renseignés des parties classées sélectionnées. Un tiret indique une donnée absente ou un écart non affiché. Pour comparer des taux, il faut au moins trois observations dans chaque période.</p>
-<p>Seules les analyses Stockfish complètes comptent pour les erreurs et gaffes. Le seuil est une perte estimée de 10 points de chances de gain pour une erreur et 20 pour une gaffe. Les taux par tranche sont calculés sur tes propres coups. Un avantage est compté une seule fois par partie, si tu as eu au moins +2 pions d’évaluation avant l’un de tes coups.</p>
-<p>Une ouverture est à revoir si au moins deux parties distinctes comportent une erreur ou une gaffe dans tes dix premiers coups, sur au moins trois parties analysées. Les priorités sont triées par nombre de parties concernées. Les scores finaux dépendent aussi de la suite de la partie. Les coups répétés dans la même position viennent du répertoire. Ils peuvent signaler une perte plus faible, à partir de 0,5 pion. Les exemples repérés par le moteur restent à vérifier sur l’échiquier.</p>
-</details>
-</section>
 <div id="gamesList">
 <details id="analysisTools"><summary>Analyse en série <span id="batchCount"></span></summary>
 <section id="batch" hidden><button>Analyser les parties restantes</button> <span role="status">Stockfish · profondeur 10</span><p>Garde cet onglet ouvert. Chaque partie terminée est enregistrée sur cet appareil. Tu peux reprendre plus tard.</p></section></details>
@@ -147,7 +84,7 @@
 <p>Ce critère propre à Trait privilégie les sacrifices. Il ne couvre pas tous les beaux coups. Les évaluations sont données de ton point de vue.</p></details>
 </section></details>
 <section id="parties">
-<button id="clearScope" hidden></button>
+<a id="backStats" href="#statistiques" hidden>← Retour au bilan</a><button id="clearScope" hidden></button>
 
 <form>
 <div class="searchline"><input type="search" name="query" placeholder="Adversaire ou ouverture" aria-label="Rechercher un adversaire ou une ouverture">
@@ -165,35 +102,77 @@
 <div id="pages" hidden><button type="button" id="prevPage">← Précédent</button><span id="pageNo" aria-live="polite"></span><button type="button" id="nextPage">Suivant →</button></div></section>
 </div>
 </div>
-<div data-view="exercices" hidden>
-<h1>Exercices</h1>
-<section id="training" hidden>
-<div><small>Révision espacée · FSRS</small><h2>Problèmes à l’aveugle</h2>
-<p id="drillStats"></p><p id="dueStats" role="status"></p>
-<details id="fsrsHelp"><summary>Comment fonctionne la révision ?</summary>
-<p>Les positions dues passent avant les nouvelles. FSRS vise 90 % de mémorisation. Une réussite donne « Bien », une autre réponse ou une solution révélée donne « À revoir ». Ajuste la note après le coup si besoin. Reprendre tes difficultés avant la date prévue compte aussi comme une révision.</p>
-<p>La progression est chiffrée sur cet appareil et, si tu actives la synchronisation, sur Supabase. Les anciennes tentatives sont reprises à partir du dernier résultat connu par position.</p>
-<a href="fsrs/ts-fsrs-LICENSE.txt">ts-fsrs</a> · <a href="fsrs/srs-kit-LICENSE.txt">srs-kit</a></details></div>
-<div><button id="practice">Commencer une série de 5</button>
-<button id="retryDrills" hidden>Reprendre mes difficultés</button></div>
-</section>
-<a class="empty" id="rapidDeck" href="?mode=rapid#exercices" hidden>Ouvrir mes révisions des rapides →</a>
-<section id="week" hidden>
-<small class="weekLabel"></small>
-<h2>Mes priorités de la semaine</h2>
-<div class="planGrid"></div>
-<p class="basis"></p>
-</section>
-<section id="tactics" hidden></section>
-<p class="empty" id="noTactics" hidden>Pas encore de motif détecté. <a href="#batch">Analyser les parties</a></p>
+
+<div data-view="statistiques" hidden>
+<div class="pageHead"><h1>Statistiques</h1></div>
+<div class="subnav" role="navigation" aria-label="Statistiques">
+<a href="#statistiques">Bilan</a><a href="#progression">Progression</a><a href="#objectifs">Objectifs</a>
 </div>
-<div data-view="ouvertures" hidden>
-<a class="pawnLink" href="#structures">Structures de pions et plans des deux camps →</a>
-<p id="noOpenings" class="empty" hidden>Aucune partie dans cette cadence. <a href="#reglages">Vérifier la synchronisation</a></p><section id="repertoire" hidden></section><section id="openings"></section>
+<section id="statistiques" aria-label="Statistiques et progression">
+<div data-page="statistiques" hidden>
+<div class="statScope">
+<div class="statDate"><button id="older" aria-label="Période précédente">‹</button>
+<label><span id="statDateLabel"></span><input id="statDate" type="date" aria-label="Aller à une date"></label>
+<button id="newer" aria-label="Période suivante">›</button></div>
+<div class="statControls">
+<div class="statRange" role="group" aria-label="Regrouper par">
+<button data-step="day">Jour</button><button data-step="week" aria-pressed="true">Semaine</button><button data-step="month">Mois</button>
 </div>
-<div data-view="bilan" hidden>
-<h1>Bilan</h1>
-<section id="trajectory" hidden>
+<button type="button" id="statFilterToggle" aria-expanded="false" aria-controls="statFilters">Filtres</button>
+<div id="statFilters"><select id="statSide" aria-label="Couleur étudiée"><option value="">Deux couleurs</option><option value="white">Blancs</option><option value="black">Noirs</option></select>
+<select id="statOpening" aria-label="Ouverture étudiée"><option value="">Toutes les ouvertures</option></select></div>
+</div>
+
+<button id="statReset" hidden>Effacer la sélection ×</button>
+</div>
+<div class="statLayout">
+<section class="tile statTrend">
+<div id="statSummary" aria-live="polite"></div>
+<div id="statKpis" role="group" aria-label="Indicateurs principaux"></div>
+<div class="statLine"><select id="statMetric" aria-label="Indicateur du graphique"></select><button id="statLatest" title="Revenir à la période de la dernière partie">Au plus récent</button></div>
+<div id="statChart" role="group" aria-label="Choisir une période"></div>
+<div id="statCaption"></div>
+<button id="statGames"></button>
+</section>
+<div class="statBrief">
+<div id="takeaway" aria-live="polite"></div>
+<div class="tile statLinks">
+<h2>Explorer la période</h2>
+<a href="#phases"><span>Phases et finales</span><small id="phaseHint"></small></a>
+<a href="#erreurs"><span>Erreurs et gaffes</span><small id="errorHint"></small></a>
+<a href="#stats-ouvertures"><span>Ouvertures</span><small id="bookHint"></small></a>
+<a href="#stats-structures"><span>Structures de pions</span><small id="pawnHint"></small></a>
+</div></div></div>
+<section id="statDetail" hidden tabindex="-1">
+<div class="detailHeading"><h2 id="detailTitle"></h2><a href="#statistiques">← Retour au bilan</a></div>
+<div data-report="phases"><section class="tile" id="journal" hidden></section><p id="emptyPhase" class="empty" hidden>Pas de partie sur cette période.</p></div>
+<div data-report="erreurs"><section class="tile statWork">
+
+<div id="statFocus"></div>
+<div id="statRepeat" hidden></div>
+<div id="statPhases"></div>
+<div id="statConvert"></div>
+</section>
+<a href="#motifs" class="related">Travailler mes motifs tactiques →</a></div>
+<div data-report="stats-ouvertures"><section class="tile statBook" tabindex="-1">
+<div class="statLine"><h3>Regrouper par</h3>
+<select id="statGroup" aria-label="Détail des ouvertures"><option value="family">Famille</option><option value="variant">Variante</option></select></div>
+<p id="statBookHint"></p>
+<div id="statRows"></div>
+<button id="statMore"></button>
+</section>
+<a href="#ouvertures" class="related">Étudier mes réponses dans le répertoire →</a></div>
+<div data-report="stats-structures"><section class="tile" id="pawnStats" aria-label="Structures sur la période"></section></div>
+</section>
+<details class="fold"><summary>Comment lire les chiffres ?</summary>
+<p>Les périodes suivent les dates UTC de Lichess. Les semaines commencent le lundi. La première et la dernière période peuvent être incomplètes. Le bilan s’ouvre sur ta dernière partie enregistrée dans cette cadence. Les filtres de la liste sont indépendants.</p>
+<p>Une nulle rapporte un demi-point. Le score est le pourcentage des points possibles. Les variations de classement additionnent les gains et pertes renseignés des parties classées sélectionnées. Un tiret indique une donnée absente ou un écart non affiché. Pour comparer des taux, il faut au moins trois observations dans chaque période.</p>
+<p>Seules les analyses Stockfish complètes comptent pour les erreurs et gaffes. Le seuil est une perte estimée de 10 points de chances de gain pour une erreur et 20 pour une gaffe. Les taux par tranche sont calculés sur tes propres coups. Un avantage est compté une seule fois par partie, si tu as eu au moins +2 pions d’évaluation avant l’un de tes coups.</p>
+<p>Une ouverture est à revoir si au moins deux parties distinctes comportent une erreur ou une gaffe dans tes dix premiers coups, sur au moins trois parties analysées. Les priorités sont triées par nombre de parties concernées. Les scores finaux dépendent aussi de la suite de la partie. Les coups répétés dans la même position viennent du répertoire. Ils peuvent signaler une perte plus faible, à partir de 0,5 pion. Les exemples repérés par le moteur restent à vérifier sur l’échiquier.</p>
+</details>
+
+</div>
+<div data-page="progression" hidden><section id="trajectory" hidden>
 <div class="periodHead"><h2>Ma progression</h2>
 <select id="window" aria-label="Période de progression">
 <optgroup label="Par période"><option value="7">7 derniers jours</option><option value="1" selected>1 mois</option><option value="3">3 mois</option><option value="6">6 mois</option><option value="custom">Dates personnalisées</option></optgroup>
@@ -215,7 +194,7 @@
 <details><summary>Comment lire ces chiffres ?</summary><p>Les résultats incluent les amicales. Le classement suit les parties classées renseignées. Les moyennes portent uniquement sur les parties analysées par Stockfish. Une erreur coûte entre 10 et 20 points de chances de gain, une gaffe au moins 20. Les dates sont en UTC. La comparaison porte sur les jours ou les parties qui précèdent la sélection, dans la limite des six mois importés.</p></details>
 </section>
 <section id="coach" hidden>
-<div class="periodHead"><h2>Mon bilan</h2><span class="scope"></span></div>
+<div class="periodHead"><h2>Bilan par thème</h2><span class="scope"></span></div>
 <div class="coachTabs" role="group" aria-label="Vue du bilan">
 <button data-tab="motifs">Motifs tactiques</button><button data-tab="fsrs">Après révision</button>
 <button data-tab="openings">Ouvertures</button><button data-tab="speeds">Rapides et blitz</button>
@@ -225,6 +204,73 @@
 <p class="empty" id="noReport" hidden>Aucune partie dans cette cadence. <a href="#reglages">Vérifier la synchronisation</a></p>
 <details id="allStats" class="fold"><summary>Statistiques des six derniers mois</summary><section id="stats"></section></details>
 <details id="initialStudy" class="fold"><summary>Erreurs récurrentes · 120 rapides initiales</summary><section id="trends" hidden></section></details>
+</div>
+<div data-page="objectifs" hidden>
+<section class="tile" id="monthly"></section>
+</div>
+</section>
+</div>
+<div data-view="exercices" hidden>
+<div class="pageHead"><h1>Exercices</h1></div>
+<div class="subnav" role="navigation" aria-label="Exercices">
+<a href="#exercices">Révisions</a><a href="#week">Ma semaine</a><a href="#motifs">Motifs</a>
+</div>
+<div data-page="exercices" hidden><section id="training" hidden>
+<div><small>Révision espacée · FSRS</small><h2>Problèmes à l’aveugle</h2>
+<p id="drillStats"></p><p id="dueStats" role="status"></p>
+<details id="fsrsHelp"><summary>Comment fonctionne la révision ?</summary>
+<p>Les positions dues passent avant les nouvelles. FSRS vise 90 % de mémorisation. Une réussite donne « Bien », une autre réponse ou une solution révélée donne « À revoir ». Ajuste la note après le coup si besoin. Reprendre tes difficultés avant la date prévue compte aussi comme une révision.</p>
+<p>La progression est chiffrée sur cet appareil et, si tu actives la synchronisation, sur Supabase. Les anciennes tentatives sont reprises à partir du dernier résultat connu par position.</p>
+<a href="fsrs/ts-fsrs-LICENSE.txt">ts-fsrs</a> · <a href="fsrs/srs-kit-LICENSE.txt">srs-kit</a></details></div>
+<div><button id="practice">Commencer une série de 5</button>
+<button id="retryDrills" hidden>Reprendre mes difficultés</button></div>
+</section>
+<a class="empty" id="rapidDeck" href="?mode=rapid#exercices" hidden>Ouvrir mes révisions des rapides →</a>
+
+<p class="empty" id="waitDeck">Préparation des exercices…</p>
+<a class="related" href="#week">Voir mes priorités de la semaine →</a>
+</div>
+<div data-page="week" hidden><section id="week" hidden>
+<small class="weekLabel"></small>
+<h2>Mes priorités de la semaine</h2>
+<div class="planGrid"></div>
+<p class="basis"></p>
+</section>
+
+<p class="empty" id="emptyWeek">Pas encore de priorité cette semaine. <a href="#parties">Voir mes parties</a></p>
+</div>
+<div data-page="motifs" hidden><section id="tactics" hidden></section>
+<p class="empty" id="noTactics" hidden>Pas encore de motif détecté. <a href="#batch">Analyser les parties</a></p>
+</div>
+</div>
+<div data-view="ouvertures" hidden>
+<div class="pageHead"><h1>Répertoire</h1></div>
+<div class="subnav" role="navigation" aria-label="Répertoire">
+<a href="#ouvertures">Ouvertures</a><a href="#structures">Structures de pions</a>
+</div>
+<div data-page="ouvertures" hidden>
+<a class="related" href="#stats-ouvertures">Résultats par ouverture →</a>
+<p id="noOpenings" class="empty" hidden>Aucune partie dans cette cadence. <a href="#reglages">Vérifier la synchronisation</a></p><section id="repertoire" hidden></section><section id="openings"></section>
+</div>
+<section id="structures" data-page="structures" hidden aria-label="Répertoire des structures de pions">
+<div class="pawnTitle"><h2>Structures de pions</h2><div class="statRange" role="group" aria-label="Ta couleur"><button data-pawn-side="white" aria-pressed="true">Blancs</button><button data-pawn-side="black" aria-pressed="false">Noirs</button></div></div>
+<div class="pawnFilters">
+<input type="search" id="pawnSearch" placeholder="Chercher une structure" aria-label="Chercher une structure">
+<select id="pawnSort" aria-label="Filtrer les structures"><option value="all">Toutes les familles</option><option value="played">Rencontrées</option><option value="results">Avec résultats en milieu de jeu</option><option value="work">À travailler ou consolider</option><option value="improving">En progrès</option><option value="alpha">De A à Z</option></select>
+<select id="pawnPeriod" aria-label="Période des structures"><option value="all">6 mois</option><option value="90">90 jours</option><option value="30">30 jours</option><option value="7">7 jours</option></select>
+</div>
+<a class="related" href="#stats-structures">Résultats par période →</a>
+<p id="pawnSummary" role="status">Lecture des parties…</p>
+<details class="pawnMethod"><summary>Comment lire tes résultats ?</summary>
+<p>Chaque décision est rattachée à une seule famille avant ton coup, même si tu déplaces une pièce autre qu’un pion. Les familles décrivent des formes de pions, quelle que soit l’ouverture. Une partie peut en traverser plusieurs. Les miniatures illustrent les modèles. Déplie une fiche pour consulter tes configurations exactes.</p>
+<p><b>Victoires en milieu de jeu.</b> <span id="pawnRule"></span> Une partie compte une seule fois par famille ou configuration, même si elle revient. On divise les victoires par le nombre de parties retenues, nulles comprises. V, N et D indiquent les victoires, nulles et défaites. Les résultats incluent les parties sans analyse. Les autres indicateurs restent calculés sur tous les coups évalués.</p>
+<p>Sur les analyses Stockfish complètes, un bon coup est le premier choix du moteur ou un coup qui perd moins de 5 points de chances de gain. La précision est la moyenne des notes par coup de Trait. Pour une perte de L points, la note vaut 103,1668 × exp(−0,04354 × L) − 3,1668, limitée entre 0 et 100. Les scores incluent la tactique et dépendent de la profondeur.</p>
+<p>« Solide » demande au moins 85 % sur les deux mesures. « À travailler » indique moins de 70 % de bons coups ou moins de 75 % de précision. Entre les deux, la structure est à consolider. Il faut au moins 3 parties et 15 coups analysés pour afficher un niveau.</p>
+<p>Pour la tendance, on compare la précision des deux moitiés chronologiques de tes parties analysées dans cette famille. La partie médiane est écartée en cas de nombre impair. Minimum de 3 parties et 15 coups par moitié. Un écart de 3 points marque une progression ou un recul.</p>
+<p>Les plans sont des pistes à vérifier avec toutes les pièces. Un pion passé n’a aucun pion adverse devant lui sur sa colonne ou les colonnes voisines. Un pion isolé n’a aucun pion ami sur les colonnes voisines.</p>
+</details>
+<div id="pawnFamilies"></div>
+</section>
 </div>
 <div data-view="reglages" hidden>
 <div class="pageHead"><h1>Réglages</h1><button id="returnView">← Retour</button></div>

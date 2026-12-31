@@ -469,11 +469,9 @@ body{margin:0 0 42px}
 }
 
 /* Statistiques dans Mes parties */
-.gamesSwitch,.statRange{display:flex;gap:4px;padding:4px;background:#e6e8df;border-radius:12px;width:fit-content}
-.gamesSwitch{margin:0 0 20px}
-.gamesSwitch a,.statRange button{display:flex;align-items:center;justify-content:center;gap:8px;flex:1;padding:0 22px;min-height:38px;text-decoration:none;margin:0;font:600 14px Inter;border-radius:9px}
-.gamesSwitch a[aria-current],.statRange button[aria-pressed=true]{background:var(--green);color:white}
-.gamesSwitch .symbol{height:17px;width:17px}
+.statRange{display:flex;gap:4px;padding:4px;background:#e6e8df;border-radius:12px;width:fit-content}
+.statRange button{display:flex;align-items:center;justify-content:center;gap:8px;flex:1;padding:0 22px;min-height:38px;text-decoration:none;margin:0;font:600 14px Inter;border-radius:9px}
+.statRange button[aria-pressed=true]{background:var(--green);color:white}
 #clearScope{margin:0 0 16px;padding:12px;background:var(--pale);text-align:left;text-decoration:none;height:auto}
 #statistiques{line-height:1.5}
 #statistiques button{margin:0;text-decoration:none;height:auto;font-weight:580}
@@ -550,8 +548,6 @@ body{margin:0 0 42px}
   .statRange button{padding-inline:6px}
 }
 @media(max-width:560px){
-  .gamesSwitch{width:100%;margin-bottom:14px}
-  .gamesSwitch a{padding:0 5px}
   .statDate label{font-size:18px}
   #statKpis{gap:4px}
   #statKpis button{font-size:11px;padding:9px 6px;align-items:center;text-align:center;justify-content:space-between}
@@ -567,9 +563,6 @@ body{margin:0 0 42px}
   #statSummary{margin-bottom:10px}
   .statControls select{font-size:12px;padding-inline:5px}
 }
-#statKpis button:last-child{grid-column:1/-1;flex-direction:row;align-items:center;text-align:left;justify-content:space-between;gap:8px;padding-block:6px}
-#statKpis button:last-child b{margin-left:auto;font-size:18px;white-space:nowrap}
-#statKpis button:last-child span:last-child{white-space:nowrap}
 .signedChart .track{position:relative}
 .signedChart .track i{position:absolute;bottom:50%}
 .signedChart .track .negative{top:50%;bottom:auto;border-radius:0 0 5px 5px}
@@ -577,10 +570,7 @@ body{margin:0 0 42px}
 #statRepeat p,#statRepeat h3{margin:0 0 4px}
 #statistiques #statRepeat button{padding:9px 0;color:var(--green);text-decoration:underline}
 
-.statJump{display:flex;justify-content:space-between;align-items:center;margin:-9px 0 8px;gap:8px}
-#statistiques #statJumpBook{margin-left:auto;white-space:nowrap;min-height:36px;font-size:13px}
 #statistiques #statReset{background:var(--pale);font-size:12px;overflow-wrap:anywhere;min-width:0;text-align:left}
-#statistiques #statKpis button:last-child span:first-child{min-width:0;overflow-wrap:anywhere}
 @media(max-width:365px){
   #statistiques #statKpis button{font-size:10px;padding-inline:3px}
   .statDate label{font-size:16px}
@@ -657,9 +647,6 @@ body{margin:0 0 42px}
  #parties tbody tr:has(.pawnGame) td a{padding:4px 0}
 }
 @media(max-width:600px){
- .gamesSwitch{width:100%}
- .gamesSwitch a{font-size:13px;padding:0 3px}
- .gamesSwitch svg.symbol,.gamesSwitch img{display:none}
  .pawnTitle{flex-direction:column;align-items:stretch}
  .pawnFilters{grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:2px 6px}
  .pawnFilters input{grid-column:1/-1;font-size:16px}
@@ -695,16 +682,14 @@ body{margin:0 0 42px}
 #pawnComment p{margin:7px 0}
 #pawnComment button{height:auto;min-height:36px;margin:0;text-align:left}
 @media(max-width:400px){.pawnMeasures{font-size:12px}.pawnMeasures b,.pawnValues .pawnMeasures b{font-size:18px}}
-.statJump{flex-wrap:wrap}
-#statistiques #jumpJournal{font-size:13px;min-height:36px}
 #monthly,#journal{font-size:14px;line-height:1.55;scroll-margin-top:90px}
 #monthly{margin:0 0 16px;padding-block:12px}
 #journal{margin-top:16px}
 #monthly summary,#journal summary{font-weight:600;color:var(--green);padding:8px 0}
 #monthly details,#journal details{margin-top:12px;border-top:1px solid var(--line);font-size:13px}
-#journal .jLead{background:#e8eee4;color:var(--green);padding:clamp(14px,2vw,24px);border-radius:12px}
-#journal h2{margin:6px 0 12px}
-#journal p{margin:9px 0}
+#takeaway .jLead{background:#e8eee4;color:var(--green);padding:clamp(14px,2vw,24px);border-radius:12px}
+#takeaway h2{margin:6px 0 12px}
+#takeaway p,#journal p{margin:9px 0}
 .jRange{display:flex;flex-wrap:wrap;gap:4px 20px}
 .jNote,.jOpening{display:block;color:var(--muted);font:400 12px/1.5 Inter}
 .jCols{display:grid;grid-template-columns:1.2fr 1fr;gap:clamp(18px,3vw,40px);margin-top:24px}
@@ -715,7 +700,7 @@ body{margin:0 0 42px}
 .jPhase div:first-child{text-align:left}
 .jPhase strong{font:600 17px var(--title);color:var(--green)}
 .jPhase .jNote{font-size:11px}
-#statistiques :is(#journal,#monthly) button{font:600 13px/1.5 Inter;padding:10px 0;color:var(--green);text-align:left;text-decoration:underline;text-underline-offset:4px;display:block}
+#statistiques :is(#journal,#monthly,#takeaway) button{font:600 13px/1.5 Inter;padding:10px 0;color:var(--green);text-align:left;text-decoration:underline;text-underline-offset:4px;display:block}
 .jGrid{overflow-x:auto;max-width:100%;margin:12px 0}
 .jGrid th,.jGrid td{font:500 13px/1.45 Inter;border-bottom:1px solid var(--line);padding:8px;text-align:right;white-space:nowrap;letter-spacing:0;text-transform:none}
 .jGrid th{font-weight:600;color:var(--green)}
@@ -735,8 +720,130 @@ body{margin:0 0 42px}
 #statistiques .jTarget h3{margin:0 0 4px;color:var(--green)}
 .jSettings{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
 .jSettings input{min-width:0;width:95px;margin:0;background:var(--surface);height:44px;font-size:16px}
-#statistiques .jTarget button{display:inline-block;margin-right:14px}
+#statistiques #monthly .jTarget button{display:inline-block;margin-right:14px}
 #statistiques .jSettings select{max-width:100%;font-size:14px}
-#statistiques .jSettings button{padding:10px 16px;background:var(--green);color:white;border-radius:8px;text-decoration:none}
+#statistiques #monthly .jSettings button{padding:10px 16px;background:var(--green);color:white;border-radius:8px;text-decoration:none}
 .jTarget p{margin:6px 0}
 .jTarget .jNote{margin-top:7px}
+
+/* Un onglet principal, puis une seule vue de travail à la fois. */
+.subnav{display:flex;align-items:flex-end;gap:clamp(20px,3vw,40px);margin:-8px 0 20px;border-bottom:1px solid #d5d9cd}
+.subnav a{position:relative;text-decoration:none;padding:11px 1px 13px;color:var(--muted);font:560 15px Inter}
+.subnav a[aria-current]{color:var(--green);font-weight:690}
+.subnav a[aria-current]:after{content:'';position:absolute;inset:auto 0 -1px;height:3px;border-radius:4px;background:var(--green)}
+.subnav a:hover,.related:hover{color:#162e24}
+.related,#backStats{display:inline-block;font:550 14px Inter;padding:10px 0;text-underline-offset:4px}
+#backStats{margin-right:15px}
+#statistiques .statScope{display:grid;align-items:center;grid-template-columns: minmax(270px,.87fr) minmax(0,2fr);gap:10px 22px;margin-bottom:16px}
+.statScope .statControls{margin:0;gap:8px;grid-template-columns:auto minmax(130px,1fr) minmax(140px,1.35fr)}
+.statScope .statRange button{padding-inline:15px}
+.statScope .statDate label{font-size:clamp(17px,1.6vw,21px)}
+.statScope .statDate button{background:var(--surface)}
+#statReset{grid-column:1/-1;justify-self:start}
+#statSummary{margin-top:0}
+#statSummary span:first-child{display:block;color:var(--ink);font-weight:550}
+#statSummary .compareNote{display:block}
+#statistiques #statMetric{width:auto;flex:1;padding-inline:10px;font:580 14px Inter;color:var(--green);height:40px}
+#statLatest{white-space:nowrap}
+#statistiques .statTrend{align-self:start}
+.statBrief{display:flex;flex-direction:column;gap:14px;min-width:0}
+#takeaway .jLead{font-size:14px}
+#takeaway small{color:var(--green)}
+#takeaway h2,.statLinks h2,.detailHeading h2{font:600 clamp(20px,1.8vw,23px)/1.25 var(--title);letter-spacing:-.6px}
+#takeaway .jRange{font-size:13px}
+#statistiques #takeaway button{padding:6px 0 0}
+.statLinks{padding:20px 24px 10px}
+.statLinks a{color:var(--ink);display:grid;grid-template-columns:1fr auto 12px;gap:10px;align-items:center;text-decoration:none;padding:14px 0;border-top:1px solid var(--line);font-size:14px;font-weight:600}
+.statLinks a:hover{color:var(--green);background:#f4f5ef}
+.statLinks h2{margin-bottom:14px}
+.statLinks a:after{content:'›';font:20px/1 Inter;color:var(--green);text-align:right}
+.statLinks a small{font:450 12px/1.35 Inter;text-transform:none;text-align:right;letter-spacing:0}
+.detailHeading{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin:22px 0 12px}
+.detailHeading h2{margin:0}
+.detailHeading a{font-size:14px;text-underline-offset:4px}
+#statDetail #journal,#statDetail #pawnStats,#statDetail .statBook{margin:0}
+#statDetail .jCols{margin-top:0}
+#statDetail .statLine h3{margin:0}
+#statDetail .statWork{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+#statDetail #statFocus{padding-bottom:0}
+#statDetail #statConvert{grid-column:2}
+#monthly{padding:var(--gutter)}
+#monthly h2{margin-bottom:10px}
+#monthly .jTarget{margin:18px 0 26px}
+#statistiques #monthly h3{font:600 19px var(--title)}
+#statistiques .coachTabs button[aria-pressed=true]:hover{background:var(--green)}
+#statistiques #trajectory select{margin:auto 0}
+@media(min-width:861px) and (max-width:1120px){
+ #tabs{gap:2px}
+ #tabs .symbol{display:none}
+ #tabs a{font-size:13px}
+ .statScope .statRange button{padding-inline:9px}
+ .statLinks a{grid-template-columns:1fr 10px;gap:3px}
+ .statLinks a small{grid-row:2;text-align:left}
+ .statLinks a:after{grid-column:2;grid-row:1/3}
+}
+@media(max-width:980px){
+ #statistiques .statScope{grid-template-columns:1fr;gap:8px}
+ .statDate{max-width:430px;width:100%;margin:auto}
+ .statScope .statControls{grid-template-columns:auto minmax(120px,1fr) minmax(140px,1.4fr)}
+ .statScope .statRange{grid-column:auto}
+}
+@media(max-width:860px){
+ .statLinks{order:-1}
+ .statBrief,.statLayout{gap:12px}
+ .statLinks a{min-height:48px}
+ #statDetail .statWork{display:block}
+ #statDetail #statFocus{padding-bottom:14px}
+}
+@media(max-width:620px){
+ .subnav{margin:-8px 0 14px;gap:18px}
+ .subnav a{font-size:14px}
+ .statScope .statControls{grid-template-columns:minmax(0,1fr) auto}
+ .statScope .statRange{grid-column:1}
+ #statistiques .statScope{margin-bottom:12px}
+ #statistiques #statMetric{font-size:12px}
+ #statKpis button>span:first-child{min-height:0}
+ .statLinks,.statTrend{padding:14px}
+ .statLinks h2{font-size:19px;margin-bottom:9px}
+ .statLinks a{font-size:13px;gap:6px;padding:10px 0}
+ .statLinks a small{font-size:11px}
+ #statistiques .statTrend .statLine{margin:9px 0 4px}
+ #statCaption{margin:6px 0 10px}
+ #statSummary .resultsBar{margin:8px 0}
+ #statistiques #monthly{padding:14px}
+ .detailHeading a{font-size:12px}
+}
+@media(max-width:365px){
+ #tabs a{font-size:9.5px}
+ .subnav{gap:14px}
+ .subnav a{font-size:13px}
+ .statLinks a{grid-template-columns:1fr 10px;gap:2px}
+ .statLinks a small{grid-row:2;text-align:left}
+ .statLinks a:after{grid-column:2;grid-row:1/3}
+}
+#statFilterToggle{display:none}
+#statFilters{display:contents}
+#statistiques #monthly .jSettings button:hover{background:#355f51}
+#statistiques .openingLine{cursor:pointer;list-style:none;padding-inline:4px}
+.openingLine::-webkit-details-marker{display:none}
+.openingGroup[open] .openingLine,.openingLine:hover{background:#edf1e9}
+.openingGroup[open] .bookArrow{transform:rotate(90deg)}
+.openingStats{max-width:620px;font-size:13px;padding:3px 4px 14px}
+.openingGrid{display:grid;grid-template-columns:1fr auto auto;text-align:right;gap:7px 18px;font-variant-numeric:tabular-nums}
+.openingGrid>:nth-child(3n+1){text-align:left}
+#statistiques .openingStats button{padding:10px 0;text-decoration:underline;text-underline-offset:4px;text-align:left;color:var(--green)}
+#statistiques .openingStats p{margin:12px 0}
+#statistiques .openingLine em{margin-top:5px}
+#statistiques .openingLine b{margin-bottom:1px}
+#statistiques #statReset{min-height:36px;padding:6px 12px}
+@media(max-width:620px){
+ #statistiques #statFilterToggle{display:block;min-height:44px;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:0 12px;font-size:13px}
+ #statistiques #statFilterToggle[aria-expanded=true]{background:var(--pale);border-color:#9bb4a4}
+ #statFilters{display:none}
+ #statFilterToggle[aria-expanded=true]+#statFilters{display:grid;grid-template-columns:1fr 1.4fr;grid-column:1/-1;gap:8px}
+ .statScope .statRange button{font-size:13px;padding-inline:4px}
+ .statScope .statRange{width:100%}
+ .openingGrid{gap:7px 10px;font-size:12px}
+ #statistiques .openingLine{padding:11px 1px}
+ #statistiques .openingLine b{font-size:14px}
+}
