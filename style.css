@@ -695,3 +695,48 @@ body{margin:0 0 42px}
 #pawnComment p{margin:7px 0}
 #pawnComment button{height:auto;min-height:36px;margin:0;text-align:left}
 @media(max-width:400px){.pawnMeasures{font-size:12px}.pawnMeasures b,.pawnValues .pawnMeasures b{font-size:18px}}
+.statJump{flex-wrap:wrap}
+#statistiques #jumpJournal{font-size:13px;min-height:36px}
+#monthly,#journal{font-size:14px;line-height:1.55;scroll-margin-top:90px}
+#monthly{margin:0 0 16px;padding-block:12px}
+#journal{margin-top:16px}
+#monthly summary,#journal summary{font-weight:600;color:var(--green);padding:8px 0}
+#monthly details,#journal details{margin-top:12px;border-top:1px solid var(--line);font-size:13px}
+#journal .jLead{background:#e8eee4;color:var(--green);padding:clamp(14px,2vw,24px);border-radius:12px}
+#journal h2{margin:6px 0 12px}
+#journal p{margin:9px 0}
+.jRange{display:flex;flex-wrap:wrap;gap:4px 20px}
+.jNote,.jOpening{display:block;color:var(--muted);font:400 12px/1.5 Inter}
+.jCols{display:grid;grid-template-columns:1.2fr 1fr;gap:clamp(18px,3vw,40px);margin-top:24px}
+.jCols>div{min-width:0}
+#journal h3{font:600 19px/1.25 var(--title)}
+.jNumber{color:var(--green);font:600 24px/1.2 var(--title)}
+.jPhase{display:grid;align-items:center;text-align:right;grid-template-columns:1.35fr 1fr 1fr 1fr;gap:6px;border-top:1px solid var(--line);padding:10px 0;font-size:13px}
+.jPhase div:first-child{text-align:left}
+.jPhase strong{font:600 17px var(--title);color:var(--green)}
+.jPhase .jNote{font-size:11px}
+#statistiques :is(#journal,#monthly) button{font:600 13px/1.5 Inter;padding:10px 0;color:var(--green);text-align:left;text-decoration:underline;text-underline-offset:4px;display:block}
+.jGrid{overflow-x:auto;max-width:100%;margin:12px 0}
+.jGrid th,.jGrid td{font:500 13px/1.45 Inter;border-bottom:1px solid var(--line);padding:8px;text-align:right;white-space:nowrap;letter-spacing:0;text-transform:none}
+.jGrid th{font-weight:600;color:var(--green)}
+.jGrid th:first-child{text-align:left;padding-left:0}
+.jGrid thead th{color:var(--muted);font-size:12px}
+@media(max-width:900px){.jCols{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:510px){
+ #journal,#monthly{padding:12px;font-size:13px}
+ .jGrid td,.jGrid th,.jGrid thead th{font-size:11px;padding:7px 4px}
+ .jPhase{gap:4px;font-size:12px;grid-template-columns:1.22fr 1fr 1fr 1fr}
+ .jPhase .jNote{font-size:10px}
+ .jPhase strong{font-size:15px}
+ #statistiques #statKpis button b{font-size:17px}
+}
+.jPhase strong,.jNumber{display:block;margin:0}
+.jTarget{background:#edf1e9;padding:16px;border-radius:12px;margin:12px 0}
+#statistiques .jTarget h3{margin:0 0 4px;color:var(--green)}
+.jSettings{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.jSettings input{min-width:0;width:95px;margin:0;background:var(--surface);height:44px;font-size:16px}
+#statistiques .jTarget button{display:inline-block;margin-right:14px}
+#statistiques .jSettings select{max-width:100%;font-size:14px}
+#statistiques .jSettings button{padding:10px 16px;background:var(--green);color:white;border-radius:8px;text-decoration:none}
+.jTarget p{margin:6px 0}
+.jTarget .jNote{margin-top:7px}

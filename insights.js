@@ -1,8 +1,10 @@
-import {phase} from './pawns.js?v=23';
-import {day,iso,monthsAgo} from './history.js?v=23';
-import {pawnPeriod} from './pawn-ui.js?v=23';
-import {groupPositions} from './repertoire.js?v=23';
-import {findings,french} from './review.js?v=23';
+import {journal} from './journal.js?v=24';
+import {renderJournal,timeline} from './journal-ui.js?v=24';
+import {phase} from './pawns.js?v=24';
+import {day,iso,monthsAgo} from './history.js?v=24';
+import {pawnPeriod} from './pawn-ui.js?v=24';
+import {groupPositions} from './repertoire.js?v=24';
+import {findings,french} from './review.js?v=24';
 
 const utc=date=>Date.parse(date?.slice(0,10));
 const sideName=side=>side==='white'?'Blancs':'Noirs';
@@ -108,6 +110,9 @@ const measures={
   gaffes:['Gaffes / partie','Gaffes par partie analysée',n=>fmt(n,2)],
   faults:['Erreurs / partie','Erreurs par partie analysée',n=>fmt(n,2)],
   convert:['Conversion','Avantages convertis en victoires',pct],
+  accuracy:['Précision','Précision moyenne des coups',pct],
+  acpl:['Perte en cp','Centipions perdus par coup',n=>fmt(n)],
+  endRate:['Finales 60–90','Victoires après un avantage en finale',pct],
   earlyRate:['Erreurs en ouverture','Parties avec une erreur en ouverture',pct]
 };
 const el=(box,tag,text='',cls='')=>{
@@ -125,10 +130,10 @@ function action(box,text,fn,cls=''){
 }
 function difference(a,b,key){
   if(a[key]==null||b[key]==null || !b.n || !a.n) return '—';
-  const sample={score:'n',gaffes:'analyzed',faults:'analyzed',convert:'ahead',earlyRate:'analyzed'}[key];
+  const sample={accuracy:'analyzed',acpl:'analyzed',endRate:'eligible',score:'n',gaffes:'analyzed',faults:'analyzed',convert:'ahead',earlyRate:'analyzed'}[key];
   if(sample && Math.min(a[sample],b[sample])<3) return '—';
   const diff=a[key]-b[key];
-  return signed(diff)+(['score','convert','earlyRate'].includes(key)?' pt':'');
+  return signed(diff)+(['accuracy','endRate','score','convert','earlyRate'].includes(key)?' pt':'');
 }
 const stageNames=['Coups 1 à 10','Coups 11 à 30','Après le 30ᵉ'];
 
@@ -160,6 +165,7 @@ export function createStats(panel,{showGames,review,openPawns}){
   q('newer').onclick=()=>changePeriod(shift(bucket(utc(date.value),unit),unit,1));
   date.onchange=()=>date.value?changePeriod(utc(date.value)):draw();
   q('statLatest').onclick=jump;
+  q('jumpJournal').onclick=()=>q('journal').scrollIntoView();
   q('statJumpBook').onclick=()=>{
     const section=panel.querySelector('.statBook');
     section.scrollIntoView();
@@ -207,7 +213,11 @@ export function createStats(panel,{showGames,review,openPawns}){
     }
     const stats=new Map();
     function at(k){
-      if(!stats.has(k)) stats.set(k,summarize(bins.get(k)||[],reviews,detail.value));
+      if(!stats.has(k)){
+        const rows=bins.get(k)||[],report=journal(rows,reviews,detail.value);
+        stats.set(k,{...summarize(rows,reviews,detail.value),report,accuracy:report.all.accuracy,
+          acpl:report.all.acpl,endRate:report.edge.winRate,eligible:report.edge.games});
+      }
       return stats.get(k);
     }
     const a=at(start),b=at(prev);
@@ -224,7 +234,7 @@ export function createStats(panel,{showGames,review,openPawns}){
       el(btn,'span',key==='earlyRate'?'Erreur ou gaffe dans les 10 premiers coups':label);
       el(btn,'b',a[key]==null?'—':format(a[key]));
       const diff=difference(a,b,key);
-      const dir=(a[key]-b[key])*(key==='gaffes'||key==='faults'||key==='earlyRate'?-1:1);
+      const dir=(a[key]-b[key])*(key==='acpl'||key==='gaffes'||key==='faults'||key==='earlyRate'?-1:1);
       el(btn,'span',diff,diff==='—'||!dir||key==='n'?'':dir>0?'up':'down');
     }
     const note=(start===final?' · Période en cours':start===first?' · Période partielle':'');
@@ -237,11 +247,13 @@ export function createStats(panel,{showGames,review,openPawns}){
     chart(series,at,start);
     const list=q('statGames');
     list.hidden=!a.n;
+    q('jumpJournal').hidden=!a.n;
     list.textContent='Voir '+(a.n===1?'la partie':'les '+a.n+' parties')+' →';
     list.onclick=()=>showGames({
       matches:matchScope({...filters,start:Math.max(start,floor),end:Math.min(end,today+day)}),
       label:[periodLabel(start,unit),filters.side&&sideName(filters.side),filters.family||filters.variant].filter(Boolean).join(' · ')
     });
+    renderJournal(q('journal'),a.report,b.report,review);
     work(a,b);
     repeated(bins.get(start)||[]);
     book(a,b);
@@ -252,7 +264,7 @@ export function createStats(panel,{showGames,review,openPawns}){
     const [,title,format]=measures[metric];
     q('statMetric').textContent=title;
     box.classList.toggle('signedChart',metric==='delta');
-    const peak=['score','convert','earlyRate'].includes(metric)?100:Math.max(1,...series.map(t=>Math.abs(at(t)[metric]??0)));
+    const peak=['accuracy','endRate','score','convert','earlyRate'].includes(metric)?100:Math.max(1,...series.map(t=>Math.abs(at(t)[metric]??0)));
     for(const t of series){
       const a=at(t),value=a[metric];
       const label=value==null?'—':format(value);
@@ -275,6 +287,9 @@ export function createStats(panel,{showGames,review,openPawns}){
       score:'En % des points possibles · nulle = ½ point',
       delta:plural(a.rated,'partie')+' avec variation renseignée',
       n:'Toutes les parties de la sélection',
+      endRate:a.report.edge.wins+' / '+a.eligible+' parties gagnées après une finale entre 60 et 90 % de chances de gain',
+      accuracy:plural(a.report.all.moves,'coup')+' évalués · '+a.analyzed+' / '+a.n+' parties analysées',
+      acpl:'Perte moyenne · '+plural(a.report.all.moves,'coup')+' évalués',
       earlyRate:'En % · '+a.early+' / '+a.analyzed+' avec une erreur ou une gaffe dans les 10 premiers coups',
       convert:'En % · '+a.converted+' / '+a.ahead+' après un avantage de +2 ou plus'
     })[metric]??'Stockfish · '+a.analyzed+' / '+a.n+' parties analysées';
@@ -356,10 +371,16 @@ export function createStats(panel,{showGames,review,openPawns}){
       const text=el(row,'span');
       el(text,'b',item.name);
       el(text,'span',sideName(item.side)+' · '+plural(item.n,'partie')+' · '+item.w+' V / '+item.d+' N / '+item.l+' D');
+      const parts=a.report.openings.get(item.key);
+      if(parts){
+        el(text,'span',pct(parts[0].accuracy)+' de précision · '+fmt(parts[0].acpl)+' cp perdus par coup');
+        el(text,'span',parts.slice(1).map((p,i)=>['Ouv.','Milieu','Finale'][i]+' '+pct(p.accuracy)+' / '+fmt(p.acpl)+' cp').join(' · '),'jOpening');
+      }
       if(item.priority) el(text,'em','À revoir');
       el(text,'span',item.analyzed?'Erreur ou gaffe avant le 11ᵉ coup · '+item.early+' / '+item.analyzed+' analysées':'Aucune analyse complète');
       const stats=el(row,'span');
       el(stats,'b',pct(item.score));
+      el(stats,'span',pct(100*item.w/item.n)+' V');
       el(stats,'span',old?difference(item,old,'score'):'—');
       if(item.n<3) el(stats,'span','Peu joué');
       el(row,'span','›','bookArrow');
@@ -367,10 +388,11 @@ export function createStats(panel,{showGames,review,openPawns}){
     q('statMore').hidden=a.openings.length<=5;
     q('statMore').textContent=limit===5?'Tout afficher ('+a.openings.length+')':'Réduire';
   }
-  return (rows,analysis,openingBook)=>{
+  return (rows,analysis,openingBook,history,blitz)=>{
     repertoire=openingBook||{};
     games=rows.filter(g=>Number.isFinite(utc(g.date))).sort((a,b)=>Date.parse(b.date)-Date.parse(a.date));
     reviews=analysis;
+    timeline(q("monthly"),games,reviews,history,blitz);
     populate();
     draw();
   };

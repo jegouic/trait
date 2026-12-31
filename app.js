@@ -29,21 +29,23 @@ function cadence(value) {
 
 let pageIndex=0, refreshRows=()=>{}, listScope=null, insightRows=[], insightReviews={};
 let insights,directory;
+const journalState={saved:{},available:false};
+let storeMonths=()=>{};
 async function openPawns(game,ply){
-  const module=await import('./review.js?v=23');
+  const module=await import('./review.js?v=24');
   return module.openGame(game,game.pgn?null:reviewCache,ply,null,true);
 }
 function updateStats() {
   if(find('#workspace').hidden) return;
   if(location.hash==='#structures'){
-    directory ||= import('./pawn-ui.js?v=23').then(m=>m.createDirectory(openPawns));
+    directory ||= import('./pawn-ui.js?v=24').then(m=>m.createDirectory(openPawns));
     directory.then(show=>show(insightRows,insightReviews)).catch(()=>{
       find('#pawnSummary').textContent='Répertoire indisponible. Recharge la page.';
     });
     return;
   }
   if(location.hash!=='#statistiques') return;
-  insights ||= import('./insights.js?v=23').then(m=>m.createStats(find('#statistiques'),{openPawns,
+  insights ||= import('./insights.js?v=24').then(m=>m.createStats(find('#statistiques'),{openPawns,
     showGames(scope) {
       const form=find('#parties form');
       form.reset();
@@ -52,9 +54,9 @@ function updateStats() {
       refreshRows();
       location.hash='parties';
     },
-    review: (game,ply,note)=>import('./review.js?v=23').then(m=>m.openGame(game,reviewCache,ply,note))
+    review: (game,ply,note)=>import('./review.js?v=24').then(m=>m.openGame(game,reviewCache,ply,note))
   }));
-  insights.then(show=>show(insightRows,insightReviews,openingBook)).catch(()=>{
+  insights.then(show=>show(insightRows,insightReviews,openingBook,journalState,blitz)).catch(()=>{
     find('#statSummary').textContent='Statistiques indisponibles. Recharge la page.';
   });
 }
@@ -62,7 +64,7 @@ window.addEventListener('hashchange',updateStats);
 async function openReview(game,button) {
   button.disabled=true;
   try {
-    const module=await import('./review.js?v=23');
+    const module=await import('./review.js?v=24');
     await module.openGame(game,game.pgn?null:reviewCache);
   } catch {
     button.textContent='Réessayer';
@@ -259,16 +261,17 @@ async function refreshBook(games) {
   currentGames = games;
   const revision = ++generation;
   try {
-    const module = await import('./repertoire.js?v=23');
+    const module = await import('./repertoire.js?v=24');
     const reviews = await reviewCache.read();
-    const {progress}=await import('./progression.js?v=23');
+    const {progress}=await import('./progression.js?v=24');
     if(revision===generation) {
       insightReviews=reviews;
+      storeMonths(games,reviews);
       updateStats();
       progress(games,reviews,blitz,coach);
     }
-    const {displayTactics} = await import('./tactics.js?v=23');
-    const {displayBrilliance}=await import('./brilliance.js?v=23');
+    const {displayTactics} = await import('./tactics.js?v=24');
+    const {displayBrilliance}=await import('./brilliance.js?v=24');
     if (revision===generation) displayBrilliance(games,reviews,reviewCache);
     if (revision===generation) displayTactics(games,reviews,reviewCache);
     if (revision===generation) module.displayRepertoire(games,openingBook,reviews,reviewCache);
@@ -315,6 +318,33 @@ async function personalReader() {
       const clear = await crypto.subtle.decrypt({name:'AES-GCM',iv:bytes.slice(16,28)},
         key, bytes.slice(28));
       const carnet = JSON.parse(new TextDecoder().decode(clear));
+      journalState.references=carnet.references;
+      delete carnet.references;
+      const monthly='trait.history.months.v1.'+carnet.user+'.'+speed;
+      try {
+        const {archive}=await import('./history.js?v=24');
+        const {mergeMonths,months}=await import('./journal.js?v=24');
+        const stored=await archive(monthly);
+        if(stored) {
+          const plain=await crypto.subtle.decrypt({name:'AES-GCM',iv:stored.slice(0,12)},key,stored.slice(12));
+          journalState.saved=JSON.parse(new TextDecoder().decode(plain));
+        }
+        const goalKey=monthly+'.objective';
+        const bytes=await archive(goalKey);
+        if(bytes){
+          const plain=await crypto.subtle.decrypt({name:'AES-GCM',iv:bytes.slice(0,12)},key,bytes.slice(12));
+          journalState.goal=JSON.parse(new TextDecoder().decode(plain));
+        }
+        journalState.saveGoal=goal=>saveCache(key,goal,goalKey);
+        journalState.available=true;
+        let writing=Promise.resolve();
+        storeMonths=(rows,reviews)=>{
+          const next=mergeMonths(journalState.saved,months(rows,reviews));
+          if(JSON.stringify(next)===JSON.stringify(journalState.saved)) return;
+          journalState.saved=next;
+          writing=writing.then(()=>saveCache(key,next,monthly)).catch(()=>{journalState.available=false;updateStats();});
+        };
+      } catch {journalState.available=false;}
       openingBook = carnet.book;
       delete carnet.book;
       find('#speeds').hidden=false;
@@ -328,7 +358,7 @@ async function personalReader() {
       const base = study?.reviews || {};
       async function loadReviews(name,base) {
           try {
-            const {archive}=await import('./history.js?v=23');
+            const {archive}=await import('./history.js?v=24');
             const bytes = await archive(name).catch(()=>null) || Uint8Array.from(atob(localStorage.getItem(name)), c => c.charCodeAt(0));
             const clear = await crypto.subtle.decrypt({name:'AES-GCM',iv:bytes.slice(0,12)}, key, bytes.slice(12));
             const all = {...base, ...JSON.parse(new TextDecoder().decode(clear))};
@@ -357,7 +387,7 @@ async function personalReader() {
       const otherName=blitz?'trait.stockfish.v1':'trait.stockfish.blitz.v1';
       const otherReviews=await loadReviews(otherName,blitz?originalReviews:{});
       try {
-        const {createCoach}=await import('./coach.js?v=23');
+        const {createCoach}=await import('./coach.js?v=24');
         coach=createCoach(blitz,reviewCache);
       } catch {
         find('#coach').hidden=false;
@@ -375,7 +405,7 @@ async function personalReader() {
       localReader();
       find('#message').textContent = '';
       const library=await startSync(carnet,key,originalGames,otherReviews);
-      import('./practice.js?v=23').then(module=>module.setupPractice(originalReviews,key,saveCache,raw,coach,blitz,library))
+      import('./practice.js?v=24').then(module=>module.setupPractice(originalReviews,key,saveCache,raw,coach,blitz,library))
         .catch(()=>{ find('#training').hidden=false; find('#practice').disabled=true; find('#dueStats').textContent='Exercices indisponibles. Recharge la page.'; })
         .finally(()=>{ find('#training').dataset.loaded='yes'; });
 
@@ -410,6 +440,7 @@ function lichessRow(game, user) {
     mode:game.speed,rated:game.rated,own:game.players[side].rating,diff:game.players[side].ratingDiff,id:game.id, date:new Date(game.createdAt).toISOString(), side,
     result:!game.winner ? 'Nulle' : game.winner === side ? 'Victoire' : 'Défaite',
     opponent:opponent.user?.name || opponent.name || 'Anonyme', rating:opponent.rating,
+    clocks:Array.isArray(game.clocks)?game.clocks:undefined,
     moves:game.moves?.split(" "), opening:game.opening?.name, analyzed:!!game.analysis?.length,
     speed:game.clock ? game.clock.initial + '+' + game.clock.increment : game.speed
   };
@@ -427,7 +458,7 @@ async function saveCache(key, data, name = cacheName) {
   buffer.set(iv);
   buffer.set(new Uint8Array(encrypted),12);
   if(name.startsWith('trait.history.') || name===analysisName) {
-    const {archive}=await import('./history.js?v=23');
+    const {archive}=await import('./history.js?v=24');
     return archive(name,buffer);
   }
   let binary = '';
@@ -440,7 +471,7 @@ async function saveCache(key, data, name = cacheName) {
 async function startSync(carnet,key,originalGames,otherReviews) {
   const button = find('#refresh'), feedback = find('#feedback');
   const input = find('#reader input');
-  const {collect,monthsAgo,iso,archive,day,sharedGames}=await import('./history.js?v=23');
+  const {collect,monthsAgo,iso,archive,day,sharedGames}=await import('./history.js?v=24');
   const games=new Map(originalGames.map(g=>[g.id,{...g,mode:'rapid'}]));
   const name='trait.history.v2.'+carnet.user;
   let cursor,checkpoint,stored=true,writing=Promise.resolve();
@@ -457,7 +488,7 @@ async function startSync(carnet,key,originalGames,otherReviews) {
     coach?.other(sorted.filter(g=>g.mode!==speed),otherReviews);
     render(carnet);
     if(!carnet.games.length) find('#message').textContent='Aucune partie chargée pour cette cadence.';
-    import('./progression.js?v=23').then(m=>m.batch(carnet.games.filter(g=>g.moves?.length),reviewCache));
+    import('./progression.js?v=24').then(m=>m.batch(carnet.games.filter(g=>g.moves?.length),reviewCache));
     refreshBook(carnet.games);
   }
   let initial=true,remoteUpdate=false;
@@ -478,7 +509,7 @@ async function startSync(carnet,key,originalGames,otherReviews) {
         for(const row of data.games) {
           // Un ancien PGN local a une date à la seconde, sans les millisecondes de l’API.
           if(mode==='shared' && !data.format && !games.has(row.id) && !row.date?.includes('.')) row.localOnly=true;
-          games.set(row.id,{...games.get(row.id),...row,mode:row.mode||mode});
+          games.set(row.id,{...games.get(row.id),...row,clocks:row.clocks||games.get(row.id)?.clocks,mode:row.mode||mode});
         }
         if(mode==='shared') {
           cursor=data.format===3 ? data.cursor : undefined;
@@ -518,6 +549,7 @@ async function startSync(carnet,key,originalGames,otherReviews) {
           if(!row) continue;
           const old=games.get(row.id);
           row.moves ||= old?.moves;
+          row.clocks ||= old?.clocks;
           row.analyzed ||= !!old?.analyzed;
           row.opening ||= old?.opening;
           games.set(row.id,row);
@@ -642,7 +674,7 @@ function displayStudy({totals,stats,motifs,reviews}, games) {
       const move = (1+Math.floor(item.i/2))+(item.i%2?'… ':'. ')+item.played;
       const button = add('button',game.opponent+' · '+move+' → '+item.best,group);
       button.onclick = async () => {
-        const module = await import('./review.js?v=23');
+        const module = await import('./review.js?v=24');
         const snapshot = await reviewCache.read();
         snapshot[game.id] = reviews[game.id];
         await module.openGame(game,{read:async()=>snapshot, write:reviewCache.write.bind(reviewCache)},item.i);
@@ -653,6 +685,6 @@ function displayStudy({totals,stats,motifs,reviews}, games) {
 }
 
 find('#freeBoard').onclick = async () => {
-  const {freeBoard} = await import('./review.js?v=23');
+  const {freeBoard} = await import('./review.js?v=24');
   freeBoard();
 };

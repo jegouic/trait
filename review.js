@@ -1,6 +1,6 @@
-import {gameMap,gamePanel,livePanel,reviewChanges} from './pawn-ui.js?v=23';
-import {inspect,describe} from './brilliance.js?v=23';
-import {classify,explain} from './tactics.js?v=23';
+import {gameMap,gamePanel,livePanel,reviewChanges} from './pawn-ui.js?v=24';
+import {inspect,describe} from './brilliance.js?v=24';
+import {classify,explain} from './tactics.js?v=24';
 import {Chess} from './engine/chess.js';
 
 const el = id => document.getElementById(id);

@@ -45,7 +45,7 @@ export async function collect(user,since,until,onPage,latest=false) {
   let max=latest?40:300;
   while(since<=until) {
     const query=new URLSearchParams({since,until,max,sort:latest?'dateDesc':'dateAsc',perfType:'rapid,blitz',
-      finished:true,ongoing:false,opening:true,evals:true,moves:true});
+      finished:true,ongoing:false,opening:true,evals:true,moves:true,clocks:true});
     const response=await fetch('https://lichess.org/api/games/user/'+encodeURIComponent(user)+'?'+query,{
       headers:{Accept:'application/x-ndjson'},credentials:'omit',referrerPolicy:'no-referrer',
       cache:'no-store',signal:AbortSignal.timeout(180000)
@@ -91,7 +91,10 @@ export function sharedGames(user,games,cutoff,changed) {
         if(!/^[a-zA-Z0-9]{8}$/.test(row.id) || !['rapid','blitz'].includes(row.mode) ||
            !['white','black'].includes(row.side) || !(Date.parse(row.date)>=start) || row.localOnly) continue;
         const old=games.get(row.id);
-        if(!old || (!old.moves?.length && row.moves?.length && !old.localOnly)) {
+        if(old && !old.localOnly && !old.clocks?.length && row.clocks?.length){
+          games.set(row.id,{...old,clocks:row.clocks});
+          added++;
+        }else if(!old || (!old.moves?.length && row.moves?.length && !old.localOnly)) {
           games.set(row.id,row);
           added++;
         }
