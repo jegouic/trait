@@ -1,5 +1,5 @@
-import {monthsAgo,periods,iso,day} from './history.js?v=26';
-import {findings,engine,scanGame} from './review.js?v=26';
+import {monthsAgo,periods,iso,day} from './history.js?v=27';
+import {findings,engine,scanGame} from './review.js?v=27';
 
 export function metrics(games,reviews) {
   let errors=0,blunders=0,total=0;
@@ -102,7 +102,15 @@ export function batch(list,caches,refresh) {
   const count=document.querySelector('#batchCount');
   box.hidden=!list().length;
   if(box.dataset.running) return;
-  const controls=['#refresh','#reader input','#rebuild'].map(s=>document.querySelector(s));
+  const depth=box.querySelector('#batchDepth');
+  try {
+    const saved=localStorage.getItem('trait.batch.depth');
+    if([...depth.options].some(o=>o.value===saved)) depth.value=saved;
+  } catch {}
+  depth.onchange=()=>{
+    try { localStorage.setItem('trait.batch.depth',depth.value); } catch {}
+  };
+  const controls=['#batchDepth','#refresh','#reader input','#rebuild'].map(s=>document.querySelector(s));
   let paused=false,session;
   function show(done,total) {
     bar.max=total||1;
@@ -130,7 +138,7 @@ export function batch(list,caches,refresh) {
         if(paused) return;
         const result=await scanGame(g,session,(ply,n)=>{
           label.textContent=(g.mode==='rapid'?'Rapide':'Blitz')+' · Partie '+(bar.value+1)+' / '+bar.max+' · Position '+(ply+1)+' / '+(n+1);
-        });
+        },Number(depth.value));
         if(paused) return;
         await caches[g.mode].write({[g.id]:result},true);
         show(bar.value+1,bar.max);

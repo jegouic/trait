@@ -192,9 +192,9 @@ export function displayTactics(games,reviews,cache) {
         const label=Math.floor(item.ply/2)+1+(item.ply%2?'… ':'. ')+item.played;
         add(button,'b',label+' · '+game.opponent);
         add(button,'span',item.title+' · '+(item.defend?'Défense':'Attaque')+
-          (item.depth===10?' · Local':'')+' →');
+          (item.depth!==17?' · Local':'')+' →');
         button.onclick=async()=>{
-          const {openGame}=await import('./review.js?v=26');
+          const {openGame}=await import('./review.js?v=27');
           await openGame(game,cache,item.ply);
         };
       }
@@ -205,7 +205,7 @@ export function displayTactics(games,reviews,cache) {
   const info=add(panel,'details','');
   add(info,'summary','Comment les priorités sont-elles calculées ?');
   add(info,'p','Chaque thème compte une fois par partie, avec un poids double si la perte estimée atteint 20 points de chances de gain. Un seul motif est retenu par coup. Une menace adverse est prioritaire, sauf si tu pouvais mater en un.');
-  add(info,'p','Sur le lot initial, les erreurs et gaffes à profondeur 10 ainsi que les mats immédiats manqués sont revus à profondeur 14. Les motifs candidats sont revus à 17. Il faut retrouver le même thème dans le même sens et perdre au moins 10 points aux deux profondeurs, sauf pour un mat en un. Les nouvelles analyses locales à profondeur 10 restent indicatives.');
+  add(info,'p','Sur le lot initial, les erreurs et gaffes à profondeur 10 ainsi que les mats immédiats manqués sont revus à profondeur 14. Les motifs candidats sont revus à 17. Il faut retrouver le même thème dans le même sens et perdre au moins 10 points aux deux profondeurs, sauf pour un mat en un. Les nouvelles analyses locales restent indicatives.');
   add(info,'p','Les motifs sont détectés sur les premiers coups des variantes. Une position non classée peut aussi contenir une tactique. Le classement mesure les difficultés observées, sans compter toutes les occasions réussies.');
 }
 

@@ -9,10 +9,10 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" href="icons/trait-192.png">
 <link rel="apple-touch-icon" href="icons/trait-180.png">
-<script defer src="install.js?v=26"></script>
-<link rel="stylesheet" href="style.css?v=26">
-<script defer src="interface.js?v=26"></script>
-<script defer src="app.js?v=26"></script>
+<script defer src="install.js?v=27"></script>
+<link rel="stylesheet" href="style.css?v=27">
+<script defer src="interface.js?v=27"></script>
+<script defer src="app.js?v=27"></script>
 <header class="mast"><div class="topline"><a id="homeLink" href="#accueil"><img width="34" height="34" alt="" src="icons/trait-192.png"><b id="brand">Trait</b></a>
 <nav id="tabs" aria-label="Navigation principale" hidden>
 <a href="#accueil"><svg viewBox="0 0 24 24" class="symbol" aria-hidden="true"><path d="M3 10 12 3 21 10V21H15V14H9V21H3Z"/></svg><span>Accueil</span></a>
@@ -74,7 +74,7 @@
 <div class="pageHead"><h1>Mes parties <span id="count"></span></h1><a href="#reglages">Import et synchro →</a></div>
 <div id="gamesList">
 <details id="analysisTools" open hidden><summary>Rapides et blitz <span id="batchCount"></span></summary>
-<section id="batch" hidden><button>Tout analyser</button> <progress aria-label="Parties analysées" value="0" max="1"></progress> <span role="status">Stockfish · profondeur 10</span><p>Stockfish · profondeur 10. Garde cet onglet ouvert. Chaque partie terminée est enregistrée sur cet appareil. Après une pause, seule la partie interrompue recommence.</p></section></details>
+<section id="batch" hidden><label>Profondeur <select id="batchDepth"><option value="10">10 · Rapide</option><option value="12">12 · Équilibrée</option><option value="14">14 · Approfondie</option><option value="16">16 · Très lente</option></select></label> <button>Tout analyser</button> <progress aria-label="Parties analysées" value="0" max="1"></progress> <span role="status">Stockfish</span><p>Seules les parties sans analyse complète seront traitées. Pour approfondir une partie déjà analysée, ouvre-la et relance son analyse. Garde cet onglet ouvert. Chaque partie terminée est enregistrée sur cet appareil. Après une pause, seule la partie interrompue recommence.</p></section></details>
 <details class="fold" id="bestMoves" hidden><summary>Mes coups brillants <span></span></summary><section id="highlights" hidden>
 <small>Stockfish · Profondeurs 17 et 21</small>
 
@@ -335,7 +335,7 @@
 <p id="help" role="status"></p>
 </section>
 <div class="report">
-<small>Stockfish 17.1 Lite · profondeur 10</small>
+<small>Stockfish 17.1 Lite</small> <label>Profondeur <select id="gameDepth"><option value="10">10 · Rapide</option><option value="12">12 · Équilibrée</option><option value="14">14 · Approfondie</option><option value="16">16 · Très lente</option></select></label>
 <p id="progress" role="status"></p>
 <progress id="bar"></progress>
 <button id="run">Analyser la partie</button>

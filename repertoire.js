@@ -95,7 +95,7 @@ export function displayRepertoire(games,book,reviews,cache) {
   const info=add(panel,'details','');
   add(info,'summary','Comment lire ces résultats ?');
   add(info,'p','Une position compte une fois par partie, même si les coups précédents diffèrent. Trait, roques et prise en passant doivent coïncider. Plusieurs réponses peuvent être bonnes. Les écarts, exprimés en pions, comparent les coups au meilleur choix trouvé par Stockfish. Le résultat final ne dépend pas seulement de l’ouverture.');
-  add(info,'p','À revoir indique un coup joué au moins deux fois avec un écart de 0,50 pion ou plus. Les principaux écarts du lot initial sont revérifiés à profondeur 20 et doivent déjà atteindre 0,30 à profondeur 16. Les estimations locales utilisent la moyenne à profondeur 10 et nécessitent deux pertes de 0,50 ou plus. Les nouvelles parties sont comptées dès la synchronisation.');
+  add(info,'p','À revoir indique un coup joué au moins deux fois avec un écart de 0,50 pion ou plus. Les principaux écarts du lot initial sont revérifiés à profondeur 20 et doivent déjà atteindre 0,30 à profondeur 16. Les estimations locales utilisent la moyenne des évaluations enregistrées et nécessitent deux pertes de 0,50 ou plus. Les nouvelles parties sont comptées dès la synchronisation.');
   function update() {
     const rows=groups.filter(g=>!side.value || g.side===side.value);
     const varied=rows.filter(g=>g.moves.length>1).length;
@@ -126,7 +126,7 @@ export function displayRepertoire(games,book,reviews,cache) {
         const open=add(row,'button','Voir la position');
         open.onclick=async()=>{
           const entry=m.entries[examples.selectedIndex];
-          const module=await import('./review.js?v=26');
+          const module=await import('./review.js?v=27');
           const note = g.best ? 'Ouverture · profondeur ' + g.depth + ' · ' + g.best + ' recommandé. ' + (m.estimate ? '' : desc) : '';
           await module.openGame(entry.game,cache,entry.ply,note);
         };

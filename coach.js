@@ -1,7 +1,7 @@
-import {day,iso,periods} from './history.js?v=26';
-import {metrics} from './progression.js?v=26';
-import {drills,theme} from './tactics.js?v=26';
-import {openGame} from './review.js?v=26';
+import {day,iso,periods} from './history.js?v=27';
+import {metrics} from './progression.js?v=27';
+import {drills,theme} from './tactics.js?v=27';
+import {openGame} from './review.js?v=27';
 
 const stamp=g=>Date.parse(g.date);
 const key=item=>theme(item)+' · '+(item.defend?'Défense':'Attaque');
@@ -253,7 +253,7 @@ export function createCoach(blitz,cache) {
     }
     const tactical=tab==='motifs';
     add(body,'p',tactical?
-      'Part des parties analysées avec au moins une erreur du motif. Une baisse est favorable. Les détections locales à profondeur 10 restent à confirmer.':
+      'Part des parties analysées avec au moins une erreur du motif. Une baisse est favorable. Les détections locales restent à confirmer.':
       'Points marqués par famille d’ouverture et par couleur, nulles comprises. Le résultat de la partie dépend aussi des coups joués après l’ouverture.');
     const candidates=(tactical?report.motifs:report.openings)
       .filter(x=>x.delta!==null && Math.abs(x.delta)>=0.01)

@@ -1,6 +1,6 @@
-import {gameMap,gamePanel,livePanel,reviewChanges} from './pawn-ui.js?v=26';
-import {inspect,describe} from './brilliance.js?v=26';
-import {classify,explain} from './tactics.js?v=26';
+import {gameMap,gamePanel,livePanel,reviewChanges} from './pawn-ui.js?v=27';
+import {inspect,describe} from './brilliance.js?v=27';
+import {classify,explain} from './tactics.js?v=27';
 import {Chess} from './engine/chess.js';
 
 const el = id => document.getElementById(id);
@@ -86,9 +86,9 @@ function engine() {
       const {lines}=await request('go depth '+depth+' searchmoves '+captures.join(' '),'bestmove');
       return lines[0];
     },
-    async search(history, sign) {
+    async search(history, sign, depth=10) {
       worker.postMessage('position startpos moves ' + history.join(' '));
-      const {evaluation, best} = await request('go depth 10','bestmove');
+      const {evaluation, best} = await request('go depth '+depth,'bestmove');
       if (!evaluation) throw Error('Évaluation absente');
       const mate = evaluation.type==='mate' ? evaluation.value*sign : 0;
       return {best, mate, pv:evaluation.pv?.[0]===best ? evaluation.pv : [best], cp:mate ? Math.sign(mate)*1000 : evaluation.value*sign};
@@ -128,6 +128,9 @@ export async function openGame(game, cache, target, note, only=false) {
   const saved = cache ? await cache.read() : {};
   const id = game.id;
   const previous = Object.hasOwn(saved,id) ? saved[id] : null;
+  const selector=el('gameDepth');
+  let depth=previous ? previous.depth||10 : Number(el('batchDepth').value);
+  selector.value=String(depth);
   let tactics=previous?.tactics || [];
   let brilliant=previous?.brilliant || [];
   if (previous?.line === moves.map(m => m.lan).join(' ')) scores = previous.scores;
@@ -212,7 +215,7 @@ export async function openGame(game, cache, target, note, only=false) {
       button.onclick = () => go(x.i);
       el('errors').append(button);
     }
-    saved[id] = {brilliant,tactics,line:moves.map(m=>m.lan).join(' '), scores,
+    saved[id] = {depth,brilliant,tactics,line:moves.map(m=>m.lan).join(' '), scores,
       phases:[...new Set(issues.filter(x=>x.loss>=10).map(x=>x.phase))]};
     const counts = new Map();
     for (const entry of Object.values(saved)) {
@@ -225,6 +228,7 @@ export async function openGame(game, cache, target, note, only=false) {
     go(issues[0]?.i ?? 0);
   }
   function stop() {
+    selector.disabled=false;
     active?.stop();
     active = null;
   }
@@ -265,7 +269,9 @@ export async function openGame(game, cache, target, note, only=false) {
       el('progress').textContent = 'Analyse en pause';
       return;
     }
-    if (scores.length===fens.length) scores = [];
+    if (scores.length===fens.length || depth!==Number(selector.value)) scores = [];
+    depth=Number(selector.value);
+    selector.disabled=true;
     el('errors').replaceChildren();
     el('patterns').textContent = '';
     el('progress').textContent = 'Chargement du moteur…';
@@ -278,7 +284,7 @@ export async function openGame(game, cache, target, note, only=false) {
         const pos = new Chess(fens[i]);
         const sign = pos.turn()===side ? 1 : -1;
         const result = pos.isCheckmate() ? {cp:-1000*sign,checkmate:true} :
-          pos.isDraw() ? {cp:0} : await session.search(moves.slice(0,i).map(m=>m.lan),sign);
+          pos.isDraw() ? {cp:0} : await session.search(moves.slice(0,i).map(m=>m.lan),sign,depth);
         if (active!==session) return;
         scores.push(result);
         el('bar').value = i+1;
@@ -301,7 +307,7 @@ export async function openGame(game, cache, target, note, only=false) {
         tactics = [];
         for (const [i,move] of moves.entries()) {
           if (move.color!==side) continue;
-          const item = classify(id,i,move,[scores[i],scores[i+1]],10);
+          const item = classify(id,i,move,[scores[i],scores[i+1]],depth);
           if (item) tactics.push(item);
         }
       }
@@ -583,14 +589,14 @@ export function blindBoard(prefix,flipped,attempt) {
 export {draw, french};
 
 export {engine,findings};
-export async function scanGame(game,session,progress) {
+export async function scanGame(game,session,progress,depth=10) {
   const pos=new Chess(), line=[], scores=[], tactics=[], moves=[];
   const side=game.side[0];
   for(let i=0;i<=game.moves.length;i++) {
     progress(i,game.moves.length);
     const sign=pos.turn()===side ? 1 : -1;
     scores.push(pos.isCheckmate()?{cp:-1000*sign,checkmate:true}:
-      pos.isDraw()?{cp:0}:await session.search(line,sign));
+      pos.isDraw()?{cp:0}:await session.search(line,sign,depth));
     if(i<game.moves.length) {
       const move=pos.move(game.moves[i]);
       moves.push(move);
@@ -599,10 +605,10 @@ export async function scanGame(game,session,progress) {
   }
   for(const [i,move] of moves.entries()) {
     if(move.color!==side) continue;
-    const item=classify(game.id,i,move,[scores[i],scores[i+1]],10);
+    const item=classify(game.id,i,move,[scores[i],scores[i+1]],depth);
     if(item) tactics.push(item);
   }
   for(const score of scores) delete score.pv;
   const phases=[...new Set(findings(moves,scores,side).filter(x=>x.loss>=10).map(x=>x.phase))];
-  return {scores,line:line.join(' '),phases,tactics};
+  return {depth,scores,line:line.join(' '),phases,tactics};
 }
